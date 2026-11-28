@@ -273,6 +273,11 @@ public sealed partial class Settings : IHasJsonCtx<Settings>, ISignalEmitter, IS
         get;
         set => Change(nameof(AllowOverridingInvalidForms), ref field, value);
     } = false;
+    
+    public bool HiResTriggerText {
+        get;
+        set => Change(nameof(HiResTriggerText), ref field, value);
+    } = true;
 
     public bool IsWindowPersisted<T>(bool defaultEnabled) {
         return OpenedWindows.GetValueOrDefault(typeof(T).FullName ?? typeof(T).Name, defaultEnabled);

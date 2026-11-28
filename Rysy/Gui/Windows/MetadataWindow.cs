@@ -157,8 +157,9 @@ internal sealed record TitleCardPreviewField : Field {
         var width = (int)avail.X;
         var height = (int)avail.Y;
         
+        var drawList = ImGui.GetWindowDrawList();
         ImGuiManager.XnaWidget("tile_card_preview", width, height, () => {
-            var renderCtx = SpriteRenderCtx.Default();
+            var renderCtx = SpriteRenderCtx.Default().DrawImGuiToCurrentWindow();
             
             var baseColor = Context.Rgba("TitleBaseColor", "6c7c81");
             var accentColor = Context.Rgba("TitleAccentColor", "2f344b");

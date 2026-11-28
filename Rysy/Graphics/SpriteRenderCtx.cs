@@ -1,4 +1,6 @@
-﻿namespace Rysy.Graphics;
+﻿using Hexa.NET.ImGui;
+
+namespace Rysy.Graphics;
 
 /// <summary>
 /// Stores the context for <see cref="ISprite"/> rendering
@@ -17,4 +19,21 @@ public record SpriteRenderCtx(Camera? Camera, Vector2 CameraOffset, Room? Room, 
     }
 
     public float Time => Animate ? RysyEngine.Scene.TimeActive : 0f;
+
+    public SpriteRenderCtx DrawImGuiToBackground() {
+        ImDrawListPtr = ImGui.GetBackgroundDrawList();
+        return this;
+    }
+    
+    public SpriteRenderCtx DrawImGuiToForeground() {
+        ImDrawListPtr = ImGui.GetForegroundDrawList();
+        return this;
+    }
+    
+    public SpriteRenderCtx DrawImGuiToCurrentWindow() {
+        ImDrawListPtr = ImGui.GetWindowDrawList();
+        return this;
+    }
+    
+    public ImDrawListPtr ImDrawListPtr { get; set; } = ImDrawListPtr.Null;
 }

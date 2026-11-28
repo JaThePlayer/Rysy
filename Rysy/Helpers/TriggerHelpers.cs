@@ -22,7 +22,7 @@ public static class TriggerHelpers {
         }
 
         // Put spaces between words
-        result = result.SplitPascalCase();
+        result = result.Humanize();
 
         HumanizedNames.Add(name, result);
         return result;
