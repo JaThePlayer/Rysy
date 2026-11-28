@@ -257,7 +257,7 @@ public abstract class Tool {
         var currMaterial = Material;
         if (currMaterial is null) {
             if (search.Count > 0 && search[0].Count > 0)
-                Material = search[0][0];
+                Material = search[0][0].material;
             return;
         }
 
@@ -294,6 +294,9 @@ public abstract class Tool {
                 }
             }
         }
+        
+        if (search.Count > 0 && search[0].Count > 0)
+            Material = search[0][0].material;
     }
 
     public virtual Cache<IReadOnlyList<object>> GetMaterials(IEditorLayer layer)
