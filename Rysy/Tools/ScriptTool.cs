@@ -37,12 +37,8 @@ public class ScriptTool : Tool, ISignalListener<ScriptReloaded> {
         }
         
         if (material is JsonElement json &&
-            json.ValueKind switch
-            {
-                JsonValueKind.Object => json.GetRawText(),
-                JsonValueKind.String => json.GetString(),
-                _ => null
-            } is { } s)
+            json.ValueKind == JsonValueKind.String 
+			&& json.GetString() is { } s)
             return DeserializeMaterial(Layer, s);
 
         return null;
