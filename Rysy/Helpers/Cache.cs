@@ -42,4 +42,9 @@ public class Cache<T> where T : class? {
     public static Cache<T> CreateUnchanging(T value) {
         return new Cache<T>(new CacheToken(), () => value);
     }
+    
+    public static Cache<T> CombineFrom<TA, TB>(Cache<TA> cacheA, Cache<TB> cacheB, Func<TA, TB, T> transform)
+        where TA : class? where TB : class?  {
+        return new Cache<T>(CacheToken.Combine(cacheA.Token, cacheB.Token), () => transform(cacheA.Value, cacheB.Value));;
+    }
 }

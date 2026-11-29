@@ -213,7 +213,7 @@ public abstract class Style : IPackable, IName, IBindTarget, ILuaWrapper, IUntyp
         if (from.Name is null)
             throw new Exception("Style with null name???");
 
-        if (EntityRegistry.GetTypeForSid(from.Name, RegisteredEntityType.Style) is { } t && t.IsSubclassOf(typeof(Style))) {
+        if (EntityRegistry.GetTypeForSid(from.Name, RegisteredPlaceableType.Style) is { } t && t.IsSubclassOf(typeof(Style))) {
             var style = (Style) Activator.CreateInstance(t)!;
             style.Unpack(from);
 
@@ -273,7 +273,7 @@ public abstract class Style : IPackable, IName, IBindTarget, ILuaWrapper, IUntyp
 
     FieldList IBindTarget.GetFields() {
         var defaults = GetDefaultFields();
-        var fields = EntityRegistry.GetFields(Name, RegisteredEntityType.Style);
+        var fields = EntityRegistry.GetFields(Name, RegisteredPlaceableType.Style);
 
         foreach (var (k, v) in defaults) {
             fields[k] = v;

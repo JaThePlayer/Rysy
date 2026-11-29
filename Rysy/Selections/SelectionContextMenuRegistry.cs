@@ -120,7 +120,7 @@ public static class SelectionContextWindowRegistry {
     private static ContextWindowDraw ConvertTilesToEntity(TileLayer targetLayer) {
         return (ISelectionHandler main, IEnumerable<Selection> all, PopupCtx ctx) => {
 
-            TilegridEntityTypes ??= EntityRegistry.Registered.CreateCache(sidToType => sidToType
+            TilegridEntityTypes ??= EntityRegistry.Entities.Chain(sidToType => sidToType
                 .Where(kv => kv.Value.CSharpType?.IsSubclassOf(typeof(TilegridEntity)) ?? false)
                 .Select(kv => (kv.Key, Type: kv.Value.CSharpType!, ((TilegridEntity)EntityRegistry.CreateFromMainPlacement(kv.Key, default, Room.DummyRoom)).Layer))
                 .ToList()

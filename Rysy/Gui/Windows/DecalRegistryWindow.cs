@@ -112,7 +112,7 @@ public sealed class DecalRegistryWindow : Window {
     }
 
     public static FieldList GetFields(DecalRegistryProperty main) {
-        FieldList fieldInfo = EntityRegistry.GetFields(main.Name, RegisteredEntityType.DecalRegistryProperty);
+        FieldList fieldInfo = EntityRegistry.GetFields(main.Name, RegisteredPlaceableType.DecalRegistryProperty);
 
         var fields = new FieldList();
         var order = new List<string>();

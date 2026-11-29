@@ -58,7 +58,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
     [JsonIgnore]
     public Action<Entity>? Finalizer;
 
-    public RegisteredEntityType RegisteredEntityType { get; set; }
+    public RegisteredPlaceableType RegisteredPlaceableType { get; set; }
 
     [JsonIgnore]
     [field: JsonIgnore]
@@ -81,7 +81,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
             return trivial;
         };
 
-        var t = EntityRegistry.GetTypeForSid(Sid, RegisteredEntityType);
+        var t = EntityRegistry.GetTypeForSid(Sid, RegisteredPlaceableType);
 
         if (t is not { }) {
             return null;
@@ -109,7 +109,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
         set;
     }
     
-    private List<string>? _associatedMods;
+    private IReadOnlyList<string>? _associatedMods;
     private IReadOnlyList<string>? _associatedTags;
 
     public Placement WithSid(string sid) {
@@ -215,7 +215,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
         }
 
         if (Sid is { } sid) {
-            return EntityRegistry.GetDefiningMod(sid, RegisteredEntityType);
+            return EntityRegistry.GetDefiningMod(sid, RegisteredPlaceableType);
         }
 
         return null;
@@ -240,7 +240,8 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
         if (Sid is null)
             return;
         
-        var info = EntityRegistry.GetInfo(Sid, RegisteredEntityType);
+        var info = EntityRegistry.GetInfo(Sid, RegisteredPlaceableType, null);
+        var lonnInfo = info as RegisteredLonnPlaceable;
         if (info is null)
             return;
 
@@ -267,9 +268,9 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
                 // Lonn triggers can alter tags via category as well as overriding Tags.
                 if (!Entity.OverrideCheckerTags.IsMemberOverridenIn(cSharpType)
                     && !Trigger.OverrideCheckerCategory.IsMemberOverridenIn(cSharpType)
-                    && info.LonnPlugin?.TriggerCategoryStrategy is not LonnEntityPlugin.LonnRetrievalStrategy.Function) {
+                    && lonnInfo?.LonnEntityPlugin?.TriggerCategoryStrategy is not LonnEntityPlugin.LonnRetrievalStrategy.Function) {
 
-                    if (info.LonnPlugin?.TriggerCategoryConst is { } knownCategoryFromLonn) {
+                    if (lonnInfo?.LonnEntityPlugin?.TriggerCategoryConst is { } knownCategoryFromLonn) {
                         _associatedTags = Trigger.GetTagsForCategory(knownCategoryFromLonn);
                     } else {
                         _associatedTags = Trigger.GetTagsForCategory(TriggerCategories.Default);
@@ -288,8 +289,8 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
             
             if (isEntity || isTrigger) {
                 if (!Entity.OverrideCheckerAssociatedMods.IsMemberOverridenIn(cSharpType)
-                    && info.LonnPlugin?.GetAssociatedModsStrategy is not LonnEntityPlugin.LonnRetrievalStrategy.Function) {
-                    _associatedMods = info.LonnPlugin?.AssociatedModsConst ?? info.AssociatedModNames;
+                    && lonnInfo?.LonnEntityPlugin?.GetAssociatedModsStrategy is not LonnEntityPlugin.LonnRetrievalStrategy.Function) {
+                    _associatedMods = lonnInfo?.LonnEntityPlugin?.AssociatedModsConst ?? info.AssociatedModNames;
                     neededForMods = false;
                 }
             }
@@ -322,7 +323,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
     /// <summary>
     /// Gets all mods that are associated with this placement. This list might not contain the mod returned by <see cref="GetDefiningMod"/>
     /// </summary>
-    public ReadOnlyList<string> GetAssociatedMods() {
+    public IReadOnlyList<string> GetAssociatedMods() {
         if (_associatedMods is { } cached)
             return cached;
 
@@ -385,7 +386,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
         if (other is null)
             return false;
         
-        return RegisteredEntityType == other.RegisteredEntityType
+        return RegisteredPlaceableType == other.RegisteredPlaceableType
             && Name == other.Name
             && Sid == other.Sid
             && ValueOverrides.SequenceEqual(other.ValueOverrides);
@@ -394,7 +395,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
     public bool IsSimilarTo(Placement other) {
         if (ReferenceEquals(this, other))
             return true;
-        if (RegisteredEntityType != other.RegisteredEntityType)
+        if (RegisteredPlaceableType != other.RegisteredPlaceableType)
             return false;
         if (Sid != other.Sid)
             return false;

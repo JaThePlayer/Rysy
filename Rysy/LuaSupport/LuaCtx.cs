@@ -578,11 +578,11 @@ public class LuaCtx {
             var placement = new LonnPlacement(lua, 2);
             var trigger = false;
 
-            if (EntityRegistry.GetTypeForSid(sid, RegisteredEntityType.Entity) is { } t) {
+            if (EntityRegistry.GetTypeForSid(sid, RegisteredPlaceableType.Entity) is { } t) {
                 trigger = t.IsSubclassOf(typeof(Trigger));
             }
 
-            if (EntityRegistry.GetInfo(sid, RegisteredEntityType.Entity) is {} info)
+            if (EntityRegistry.GetInfo(sid, RegisteredPlaceableType.Entity, true) is RegisteredLonnPlaceable info)
                 EntityRegistry.RegisterLuaPlacements(info, trigger, [placement]);
 
             return 0;
@@ -682,7 +682,7 @@ public class LuaCtx {
 
         lua.Register("_RYSY_ENTITIES_getAllRegisteredNames", static s => {
             var lua = Lua.FromIntPtr(s);
-            var entities = EntityRegistry.Registered;
+            var entities = EntityRegistry.Entities.Value;
 
             lua.CreateTable(entities.Count, 0);
             var tablePos = lua.GetTop();

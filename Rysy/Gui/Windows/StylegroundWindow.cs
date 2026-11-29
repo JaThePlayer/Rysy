@@ -186,7 +186,7 @@ public class StylegroundWindow : Window, ISignalListener<MapSwapped> {
     }
 
     public static FieldList GetFields(Style main) {
-        var fieldInfo = EntityRegistry.GetFields(main.Name, RegisteredEntityType.Style);
+        var fieldInfo = EntityRegistry.GetFields(main.Name, RegisteredPlaceableType.Style);
 
         var fields = main is FakeStyle ? new FieldList() : Style.GetDefaultFields();
         fields.SetHiddenFields(fieldInfo.GetDynamicallyHiddenFields);

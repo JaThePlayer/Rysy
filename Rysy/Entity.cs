@@ -824,16 +824,16 @@ public abstract class Entity : ILuaWrapper, ILuaTableBound, IConvertibleToPlacem
         return new Placement(EntityData.Sid) {
             Sid = EntityData.Sid,
             PlacementHandler = this is Trigger ? EntityPlacementHandler.Trigger : EntityPlacementHandler.Entity,
-            RegisteredEntityType = RegistryType,
+            RegisteredPlaceableType = RegistryType,
             ValueOverrides = overrides,
             Nodes = Nodes?.Select(n => n.Pos).ToArray()
         };
     }
 
-    public RegisteredEntityType RegistryType =>
-        this is Trigger ? RegisteredEntityType.Trigger
-        : this is Decal ? RegisteredEntityType.Decal
-        : RegisteredEntityType.Entity;
+    public RegisteredPlaceableType RegistryType =>
+        this is Trigger ? RegisteredPlaceableType.Trigger
+        : this is Decal ? RegisteredPlaceableType.Decal
+        : RegisteredPlaceableType.Entity;
     
     public Decal? AsDecal() => this as Decal;
     public Trigger? AsTrigger() => this as Trigger;

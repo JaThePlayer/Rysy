@@ -3,16 +3,16 @@
 namespace Rysy.Gui.FieldTypes;
 
 public record EntitySidField : DropdownField<string> {
-    private static Cache<Dictionary<string, Searchable>> CreateCache(RegisteredEntityType types) {
-        return EntityRegistry.Registered.CreateCache(x =>
+    private static Cache<Dictionary<string, Searchable>> CreateCache(RegisteredPlaceableType types) {
+        return EntityRegistry.Entities.Chain(x =>
             x.Where(y => (y.Value.Type & types) != 0)
             .ToDictionary(y => y.Key, 
                 y => new Searchable(y.Key, y.Value.AssociatedModNames, y.Value.Tags)));
     }
 
-    private static readonly Dictionary<RegisteredEntityType, Cache<Dictionary<string, Searchable>>> Caches = new();
+    private static readonly Dictionary<RegisteredPlaceableType, Cache<Dictionary<string, Searchable>>> Caches = new();
     
-    public EntitySidField(string @default, RegisteredEntityType validTypes) {
+    public EntitySidField(string @default, RegisteredPlaceableType validTypes) {
         if (!Caches.TryGetValue(validTypes, out var values)) {
             Caches[validTypes] = values = CreateCache(validTypes);
         }

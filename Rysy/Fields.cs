@@ -233,7 +233,7 @@ public static partial class Fields {
         return new((ctx) => fields[fieldPicker(ctx)]);
     }
 
-    public static EntitySidField Sid(string def, RegisteredEntityType allowedTypes) {
+    public static EntitySidField Sid(string def, RegisteredPlaceableType allowedTypes) {
         return new(def, allowedTypes);
     }
 

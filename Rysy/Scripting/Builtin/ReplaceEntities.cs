@@ -10,8 +10,8 @@ public sealed class ReplaceEntities : Script {
     public override string? Tooltip => "Replaces entities of one type with another type, allowing you to configure attributes";
 
     public override FieldList? Parameters => new() {
-        ["from"] = Fields.Sid("spinner", RegisteredEntityType.Entity),
-        ["to"] = Fields.Sid("FrostHelper/IceSpinner", RegisteredEntityType.Entity),
+        ["from"] = Fields.Sid("spinner", RegisteredPlaceableType.Entity),
+        ["to"] = Fields.Sid("FrostHelper/IceSpinner", RegisteredPlaceableType.Entity),
     };
 
     public override IHistoryAction? Prerun(ScriptArgs args) {

@@ -145,10 +145,10 @@ public static class HistorySerializer {
 
         if (el.TryGetValue("_registeredEntity", out var entityType)) {
             type = EntityRegistry.GetTypeForSid(el.Name ?? "", entityType switch {
-                "Entity" => RegisteredEntityType.Entity,
-                "Trigger" => RegisteredEntityType.Trigger,
-                "Style" => RegisteredEntityType.Style,
-                _ => RegisteredEntityType.Entity
+                "Entity" => RegisteredPlaceableType.Entity,
+                "Trigger" => RegisteredPlaceableType.Trigger,
+                "Style" => RegisteredPlaceableType.Style,
+                _ => RegisteredPlaceableType.Entity
             });
             if (type is not null) {
                 ret = (T)(object)EntityRegistry.Create(el, room, false)!;
