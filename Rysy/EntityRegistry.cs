@@ -72,7 +72,7 @@ public static class EntityRegistry {
         RegisterHardcoded();
     }
     
-    public static Cache<IDictionary<string, RegisteredPlaceable>> Entities
+    public static Cache<IReadOnlyDictionary<string, RegisteredPlaceable>> Entities
         => field ??= CacheFromAll(RegisteredEntities, RegisteredLonnEntities);
 
     public static Cache<IReadOnlyList<Placement>> EntityPlacements
@@ -81,7 +81,7 @@ public static class EntityRegistry {
     public static Cache<IReadOnlyList<Placement>> TriggerPlacements
         => field ??= CachePlacementsFromAll(RegisteredEntities, RegisteredLonnEntities, RegisteredPlaceableType.Trigger);
 
-    public static Cache<IDictionary<string, RegisteredPlaceable>> Styles
+    public static Cache<IReadOnlyDictionary<string, RegisteredPlaceable>> Styles
         => field ??= CacheFromAll(RegisteredStyles, RegisteredLonnStyles);
     
     private static readonly Lazy<Cache<IReadOnlyList<Placement>>> StylegroundPlacementsCache = new(
@@ -118,14 +118,14 @@ public static class EntityRegistry {
     private static readonly ConcurrentDictionary<(ModMeta, string), IDisposable> LuaPluginWatchers = [];
     
     // prefer non-lonn definitions over lonn definitions
-    private static Cache<IDictionary<string, RegisteredPlaceable>> CacheFromAll(
+    private static Cache<IReadOnlyDictionary<string, RegisteredPlaceable>> CacheFromAll(
         ListenableDictionary<string, RegisteredPlaceable> nonLonn,
         ListenableDictionary<string, RegisteredLonnPlaceable> lonn)
-        => Cache<IDictionary<string, RegisteredPlaceable>>.CombineFrom(
+        => Cache<IReadOnlyDictionary<string, RegisteredPlaceable>>.CombineFrom(
             nonLonn.CreateCache(d => d.Select(kv => new KeyValuePair<string, RegisteredPlaceable>(kv.Key, kv.Value))),
             lonn.CreateCache(d => d.Select(kv => new KeyValuePair<string, RegisteredPlaceable>(kv.Key, kv.Value))),
-            IDictionary<string, RegisteredPlaceable> (placements, placementsLonn)
-                => placements.Concat(placementsLonn).DistinctBy(kv => kv.Key).ToDictionary());
+            IReadOnlyDictionary<string, RegisteredPlaceable> (placements, placementsLonn)
+                => placements.Concat(placementsLonn).DistinctBy(kv => kv.Key).ToDictionary().AsReadOnly());
     
     private static Cache<IReadOnlyList<Placement>> CachePlacementsFromAll(
         ListenableDictionary<string, RegisteredPlaceable> nonLonn,
