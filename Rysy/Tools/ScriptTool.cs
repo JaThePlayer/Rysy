@@ -36,11 +36,6 @@ public class ScriptTool : Tool, ISignalListener<ScriptReloaded> {
             return Registry.Scripts.FirstOrDefault(s => s.Name == str);
         }
         
-        if (material is JsonElement json &&
-            json.ValueKind == JsonValueKind.String 
-			&& json.GetString() is { } s)
-            return DeserializeMaterial(Layer, s);
-
         return null;
     }
 

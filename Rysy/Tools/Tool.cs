@@ -140,14 +140,9 @@ public abstract class Tool {
     public virtual object? MaterialToPersistenceObj(object? material) => material;
 
     public virtual object? PersistenceObjToMaterial(object? material) {
-        if (material is JsonElement json &&
-            json.ValueKind switch
-            {
-                JsonValueKind.Object => json.GetRawText(),
-                JsonValueKind.String => json.GetString(),
-                _ => null
-            } is { } s)
-            material = DeserializeMaterial(Layer, s);
+        if (material is string str)
+            return DeserializeMaterial(Layer, str);
+
         return material;
     }
 
