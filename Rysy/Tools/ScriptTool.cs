@@ -7,6 +7,7 @@ using Rysy.Components;
 using Rysy.Gui;
 using Rysy.Helpers;
 using Rysy.Layers;
+using System.Text.Json;
 
 namespace Rysy.Tools;
 
@@ -34,6 +35,15 @@ public class ScriptTool : Tool, ISignalListener<ScriptReloaded> {
         if (material is string str) {
             return Registry.Scripts.FirstOrDefault(s => s.Name == str);
         }
+        
+        if (material is JsonElement json &&
+            json.ValueKind switch
+            {
+                JsonValueKind.Object => json.GetRawText(),
+                JsonValueKind.String => json.GetString(),
+                _ => null
+            } is { } s)
+            return DeserializeMaterial(Layer, s);
 
         return null;
     }
