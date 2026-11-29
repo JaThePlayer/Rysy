@@ -51,6 +51,9 @@ public sealed class ValidationResult : ITooltip {
         ColorFormat.Rgba => MustBeRgba,
         _ => GenericError,
     };
+
+    public static ValidationResult ShouldBeRgbButIsRgba { get; }
+        = new(ValidationMessage.Warn(Tooltip.CreateTranslatedOrNull("rysy.validate.shouldBeRgbButIsRgba")));
     
     public static ValidationResult CantBeNull { get; } = new(ValidationMessage.ValueCantBeNull);
     
@@ -107,6 +110,8 @@ public sealed class ValidationResult : ITooltip {
     
     public bool HasWarnings => _warns.Count > 0;
 
+    public bool HasAnyMessages => HasErrors || HasWarnings;
+
     bool ITooltip.IsEmpty => !HasErrors && !HasWarnings;
 
     public string GetRawText() {
@@ -136,6 +141,12 @@ public sealed class ValidationResult : ITooltip {
                 break;
         }
     }
+
+    public void AddAll(IEnumerable<ValidationMessage> messages) {
+        foreach (var msg in messages) {
+            Add(msg);
+        }
+    }
     
     public ValidationResult(params Span<ValidationMessage> messages) {
         foreach (var msg in messages) {
@@ -145,6 +156,19 @@ public sealed class ValidationResult : ITooltip {
 
     public static ValidationResult Combine(params Span<ValidationMessage?> messages) {
         return Combine(null, messages);
+    }
+
+    public static ValidationResult Combine(ValidationResult a, ValidationResult b) {
+        if (!a.HasAnyMessages)
+            return b;
+        if (!b.HasAnyMessages)
+            return a;
+        
+        var res = new ValidationResult();
+        res.AddAll(a.AllMessages);
+        res.AddAll(b.AllMessages);
+
+        return res;
     }
     
     public static ValidationResult Combine(ValidationResult? prev, params Span<ValidationMessage?> messages) {

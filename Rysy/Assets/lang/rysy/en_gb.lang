@@ -543,6 +543,7 @@ rysy.validate.mustBeBool=Value must be a boolean.
 rysy.validate.mustBeChar=Value must be a single character.
 rysy.validate.mustBeColor.rgb=Value must be a 6-digit RGB hex color code, like '12eeff'.
 rysy.validate.mustBeColor.rgba=Value must be a 6 or 8-digit RGBA hex color code, like '12eeff' or '12eeff60'.
+rysy.validate.shouldBeRgbButIsRgba=Value should be a 6-digit RGB hex color code, like '12eeff', but is 8-digits.\nIt is not guaranteed alpha is supported in-game!
 rysy.validate.mustBeFreeTilesetId=This tileset id is already in use.
 rysy.validate.invalidTilesetId=This tileset id is not valid.
 rysy.validate.tilesetDisplayNameInUse=Another tileset already has the same effective display name.
