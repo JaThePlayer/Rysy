@@ -138,7 +138,7 @@ public sealed record ColorField : Field, ILonnField, IListFieldExtender, IFieldC
             colorField.AllowNull().TreatEmptyAsNull();
         }
         
-        colorField.SetDefault(def?.ToString() ?? "");
+        colorField.SetDefault(def?.ToString()!);
 
         return colorField;
     }

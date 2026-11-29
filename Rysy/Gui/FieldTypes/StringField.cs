@@ -15,7 +15,7 @@ public record StringField : Field, IFieldConvertible<string>, ILonnField {
     public override object GetDefault() => Default;
 
     public override void SetDefault(object newDefault)
-        => Default = Convert.ToString(newDefault, CultureInfo.InvariantCulture) ?? "";
+        => Default = Convert.ToString(newDefault, CultureInfo.InvariantCulture)!;
 
     private string? RealValue(string? from)
         => (EmptyIsNull && string.IsNullOrWhiteSpace(from)) ? null : from;
@@ -95,7 +95,7 @@ public record StringField : Field, IFieldConvertible<string>, ILonnField {
 
     public static Field Create(object? def, IUntypedData fieldInfoEntry) {
         if (fieldInfoEntry.TryGetValue("options", out var options)
-            && Fields.CreateLonnDropdown(fieldInfoEntry, def ?? "", x => (true, x.ToStringInvariant())) is {} dropdown)
+            && Fields.CreateLonnDropdown(fieldInfoEntry, def, x => (true, x?.ToStringInvariant()!)) is {} dropdown)
         {
             return dropdown;
         }

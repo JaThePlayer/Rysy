@@ -69,7 +69,7 @@ public class EntityPropertyWindow : FormWindow, ISignalListener<HistoryChanged> 
         }
 
         foreach (var (k, f) in fieldInfo.OrderedEnumerable(main)) {
-            if (!IsValidKey(k))
+            if (!IsValidKey(k) || (!main.Has(k) && f.GetDefault() is null))
                 continue;
             
             fields[k] = f.CreateClone();

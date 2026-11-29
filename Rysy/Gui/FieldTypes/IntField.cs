@@ -138,7 +138,7 @@ public sealed record class IntField : Field, ILonnField, IFieldConvertible<int>,
 
     public static Field Create(object? def, IUntypedData fieldInfoEntry) {
         if (fieldInfoEntry.TryGetValue("options", out _) 
-            && Fields.CreateLonnDropdown(fieldInfoEntry, def ?? "", x => {
+            && Fields.CreateLonnDropdown(fieldInfoEntry, def, x => {
                 try {
                     return (true, x.CoerceToInt());
                 } catch {
