@@ -388,8 +388,7 @@ public class StylegroundWindow : Window, ISignalListener<MapSwapped> {
                     }
                 }
 
-
-                var ctx = SpriteRenderCtx.Default(true);
+                var ctx = SpriteRenderCtx.Default(true).DrawImGuiToCurrentWindow();
                 foreach (var sprite in _previewSprites) {
                     sprite.Render(ctx);
                 }

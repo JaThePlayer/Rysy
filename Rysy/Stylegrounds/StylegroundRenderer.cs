@@ -87,7 +87,7 @@ public static class StylegroundRenderer {
             
             var state = s.GetSpriteBatchState();
             var sprites = s.GetSprites(ctx);
-            var renderCtx = SpriteRenderCtx.Default(ctx.Animate);
+            var renderCtx = SpriteRenderCtx.Default(ctx.Animate).DrawImGuiToBackground();
 
             if (state is null) {
                 foreach (var sprite in sprites) {

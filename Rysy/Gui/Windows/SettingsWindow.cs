@@ -257,6 +257,12 @@ public sealed class SettingsWindow : Window {
                 Settings.Instance.Save();
             }
         }
+        
+        var hiResTriggerText = Settings.Instance.HiResTriggerText;
+        if (ImGuiManager.TranslatedCheckbox("rysy.settings.themes.hiResTriggerText", ref hiResTriggerText)) {
+            Settings.Instance.HiResTriggerText = hiResTriggerText;
+            Settings.Instance.Save();
+        }
 
         var useBold = Settings.Instance.UseBoldFontByDefault;
         if (ImGui.Checkbox("Use Bold font by default", ref useBold)) {

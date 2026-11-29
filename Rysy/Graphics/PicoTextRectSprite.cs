@@ -1,5 +1,6 @@
-﻿using Rysy.Extensions;
+﻿using Hexa.NET.ImGui;
 using Rysy.Selections;
+using Rysy.Shared.Collections;
 
 namespace Rysy.Graphics;
 
@@ -43,8 +44,169 @@ public record struct PicoTextRectSprite : ISprite {
                 return;
         }
 
-        Render();
+        if (ctx.ImDrawListPtr.IsNull || !Settings.Instance.HiResTriggerText) {
+            Render();
+            return;
+        }
+            
+        RenderHighRes(ctx);
     }
 
+    private unsafe void RenderHighRes(SpriteRenderCtx ctx) {
+        var cam = ctx.Camera ?? new Camera();
+        
+        var drawList = ctx.ImDrawListPtr;
+        var pos = Pos.MovedBy(ctx.CameraOffset);
+            
+        var font = ImGui.GetFont();
+        var baseFontSize = ImGui.GetFontSize();
+        var fontSize = float.Round(baseFontSize * Scale * 4f * cam.Scale / 6f);
+        var scale = fontSize / baseFontSize;
+        
+        if (!float.IsFinite(fontSize) || fontSize <= 1)
+            return;
+        
+        var cursorOffset = drawList == ImGui.GetBackgroundDrawList() ? default : ImGui.GetCursorScreenPos();
+
+        if (pos.Width == 0 && pos.Height == 0) {
+            drawList.AddText(
+                font.Handle,
+                fontSize,
+                cam.RealToScreen(pos.Center.ToNVector2()).ToNumerics() + cursorOffset,
+                Color.PackedValue,
+                Text
+            );
+            return;
+        }
+
+        var safePos = pos;
+        safePos.Inflate(-1, -1);
+        var topLeft = cam.RealToScreen(
+            new Vector2(safePos.Left, safePos.Top)
+        ).ToNumerics();
+
+        var bottomRight = cam.RealToScreen(
+            new Vector2(safePos.Right, safePos.Bottom)
+        ).ToNumerics();
+
+        var screenSize = bottomRight - topLeft;
+        var wrapWidth = screenSize.X;
+
+        using var lines = WrapText(Text, wrapWidth, font, fontSize);
+
+        var lineHeight = ImGui.GetTextLineHeight() * scale;
+        var totalHeight = lines.Count * lineHeight;
+
+        var y = topLeft.Y + (screenSize.Y - totalHeight) / 2f;
+        
+        drawList.PushClipRect(topLeft + cursorOffset, bottomRight + cursorOffset, true);
+
+        foreach (var line in lines)
+        {
+            var lineWidth = ImGui.CalcTextSizeA(
+                font,
+                fontSize,
+                float.MaxValue,
+                0f,
+                line
+            ).X;
+            var x = topLeft.X + (screenSize.X - lineWidth) / 2f;
+                
+            if (OutlineColor != default) {
+                float outlineScale = scale / 2f;
+                drawList.AddText(
+                    font.Handle,
+                    fontSize,
+                    new NumVector2(x, y - outlineScale) + cursorOffset,
+                    OutlineColor.PackedValue,
+                    line
+                );
+                drawList.AddText(
+                    font.Handle,
+                    fontSize,
+                    new NumVector2(x, y + outlineScale) + cursorOffset,
+                    OutlineColor.PackedValue,
+                    line
+                );
+                drawList.AddText(
+                    font.Handle,
+                    fontSize,
+                    new NumVector2(x - outlineScale, y) + cursorOffset,
+                    OutlineColor.PackedValue,
+                    line
+                );
+                drawList.AddText(
+                    font.Handle,
+                    fontSize,
+                    new NumVector2(x + outlineScale, y) + cursorOffset,
+                    OutlineColor.PackedValue,
+                    line
+                );
+            }
+                
+            drawList.AddText(
+                font.Handle,
+                fontSize,
+                new NumVector2(x, y) + cursorOffset,
+                Color.PackedValue,
+                line
+            );
+                
+            y += lineHeight;
+        }
+
+        drawList.PopClipRect();
+    }
+
+    private static PooledList<string> WrapText(string text, float maxWidth, ImFontPtr font, float fontSize)
+    {
+        var lines = new PooledList<string>();
+
+        foreach (var paragraph in text.EnumerateLines())
+        {
+            if (paragraph.IsEmpty)
+            {
+                lines.Add("");
+                continue;
+            }
+
+            var currentLine = "";
+
+            foreach (var word in paragraph.EnumerateSplits(' '))
+            {
+                if (word.IsEmpty)
+                    continue;
+
+                var candidate = string.IsNullOrEmpty(currentLine)
+                    ? word.ToString()
+                    : $"{currentLine} {word}";
+
+                var candidateWidth = ImGui.CalcTextSizeA(
+                    font,
+                    fontSize,
+                    float.MaxValue,
+                    0f,
+                    candidate
+                ).X;
+                
+                if (candidateWidth <= maxWidth)
+                {
+                    currentLine = candidate;
+                    continue;
+                }
+
+                if (!string.IsNullOrEmpty(currentLine))
+                    lines.Add(currentLine);
+
+                currentLine = word.ToString();
+            }
+
+            if (!string.IsNullOrEmpty(currentLine))
+                lines.Add(currentLine);
+        }
+
+        return lines;
+    }
+    
     public ISelectionCollider GetCollider() => ISelectionCollider.FromRect(Pos);
 }

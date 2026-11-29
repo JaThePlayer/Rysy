@@ -1,5 +1,6 @@
 ﻿using Rysy;
 using Rysy.Extensions;
+using Rysy.Graphics;
 using Rysy.Gui.Windows;
 using Rysy.Helpers;
 using Rysy.History;

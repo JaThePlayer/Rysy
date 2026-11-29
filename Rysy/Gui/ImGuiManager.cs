@@ -862,10 +862,14 @@ public static class ImGuiManager {
         }
 
         ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 1f);
+        var oldCursorPos = ImGui.GetCursorPos();
         ImGui.Image(new ImTextureRef(null, widgetData.Id), new(w, h));
         ImGui.PopStyleVar(1);
         
         if ((rerender || isNew) && ImGui.IsItemVisible()) {
+            var newCursorPos =  ImGui.GetCursorPos();
+            ImGui.SetCursorPos(oldCursorPos);
+            
             var g = RysyState.GraphicsDevice;
             g.SetRenderTarget(widgetData.Target);
             g.Clear(Color.Transparent);
@@ -882,6 +886,10 @@ public static class ImGuiManager {
 
             Gfx.TryEndBatch();
             g.SetRenderTarget(null);
+            
+            ImGui.SetCursorPos(newCursorPos);
+            ImGui.SameLine(0, 0);
+            ImGui.Dummy(new NumVector2(0, 0));
         }
     }
 

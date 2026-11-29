@@ -258,6 +258,9 @@ rysy.settings.debug.allocateConsole.tooltip=Whether a console window displaying 
 rysy.settings.fonts.fonts=Fonts
 rysy.settings.fonts.fonts.tooltip=Comma-separated list of fonts to use.\nFonts appearing earlier in the list will be prioritized.
 
+rysy.settings.themes.hiResTriggerText=High Resolution Trigger Text
+rysy.settings.themes.hiResTriggerText.tooltip=Whether the text for Triggers should be rendered using a high-resolution font.
+
 rysy.fonts.name.RobotoMono.ttf=* Roboto Mono (Default)
 rysy.fonts.name.RobotoMonob.ttf=* Roboto Mono (Bold) (Default)
 rysy.fonts.name.RobotoMonoi.ttf=Roboto Mono (Italic)

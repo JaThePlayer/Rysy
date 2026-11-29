@@ -1,4 +1,5 @@
-﻿using KeraLua;
+﻿using Hexa.NET.ImGui;
+using KeraLua;
 using Rysy.Components;
 using Rysy.Entities;
 using Rysy.Entities.Modded;
@@ -378,7 +379,8 @@ public sealed class Room : IPackable, ILuaWrapper {
             if (selected) {
                 SetupRainbowTilesets();
 
-                var ctx = new SpriteRenderCtx(camera, new(X, Y), this, Settings.Instance?.Animate ?? false);
+                var ctx = new SpriteRenderCtx(camera, new(X, Y), this, Settings.Instance?.Animate ?? false)
+                    .DrawImGuiToBackground();
                 foreach (var item in _cachedSprites!) {
                     item.Render(ctx);
                 }

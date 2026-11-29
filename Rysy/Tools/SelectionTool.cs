@@ -593,8 +593,9 @@ public class SelectionTool : Tool, ISelectionHotkeyTool {
                 var isToBeSelectedAlreadySelected = _currentSelections?.Contains(s) ?? false;
                 var color = isToBeSelectedAlreadySelected ? Color.Gold : Color.Pink;
                 s.Render(color);
-                if (s.Handler is EntitySelectionHandler { Entity: Trigger trigger }) {
-                    trigger.GetTextSprite(color, Color.Black).Render();
+                if (s.Handler is EntitySelectionHandler { Entity: Trigger trigger } && room is not null) {
+                    var ctx = SpriteRenderCtx.Default().DrawImGuiToBackground() with { Camera = camera, CameraOffset = room.Pos };
+                    trigger.GetTextSprite(color, Color.Black).Render(ctx);
                 }
             } else {
                 foreach (var s2 in selectionsUnderCursor) {
