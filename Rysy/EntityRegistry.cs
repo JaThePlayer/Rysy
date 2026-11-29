@@ -85,7 +85,7 @@ public static class EntityRegistry {
         => field ??= CacheFromAll(RegisteredStyles, RegisteredLonnStyles);
     
     private static readonly Lazy<Cache<IReadOnlyList<Placement>>> StylegroundPlacementsCache = new(
-        () => CachePlacementsFromAll(RegisteredStyles, RegisteredLonnStyles, RegisteredPlaceableType.Style),
+        () => CachePlacementsFromAll(RegisteredStyles!, RegisteredLonnStyles!, RegisteredPlaceableType.Style),
         LazyThreadSafetyMode.ExecutionAndPublication);
     
     private static readonly Lazy<Cache<IReadOnlyList<Placement>>> BgStylegroundPlacementsCache = new(
@@ -304,9 +304,10 @@ public static class EntityRegistry {
                         continue;
                     }
                     
-                    if (info is not RegisteredLonnPlaceable infoLonn
-                        || (infoLonn.LonnEntityPlugin is not {} && infoLonn.LonnStylePlugin is not {}))
+                    if (info is not RegisteredLonnPlaceable infoLonn)
                         GetRegistryFor(info.Type).Remove(sid);
+                    else if (infoLonn.LonnEntityPlugin is not {} && infoLonn.LonnStylePlugin is not {})
+                        GetLonnRegistryFor(info.Type).Remove(sid);
                     else {
                         // If the entity has a lonn plugin, we shouldn't unregister the entire entity
                         // just because the c# plugin is getting removed
@@ -426,7 +427,7 @@ public static class EntityRegistry {
                     info.Placements.Add(pl);
                 }
 
-                RegisterLonnStyle(info);
+                RegisterStyle(info);
             }
         } catch (Exception ex) {
             Logger.Write("EntityRegistry.Lua", LogLevel.Error, $"Failed to register lua style {chunkName} [{mod?.DisplayName}]: {ex}");
@@ -463,23 +464,23 @@ public static class EntityRegistry {
     }
 
     private static void RegisterEntity(RegisteredPlaceable e) {
-        lock (RegisteredEntities)
-            RegisteredEntities[e.Sid] = e;
-    }
-    
-    private static void RegisterLonnEntity(RegisteredLonnPlaceable e) {
-        lock (RegisteredLonnEntities)
-            RegisteredLonnEntities[e.Sid] = e;
+        if (e is RegisteredLonnPlaceable eLonn) {
+            lock (RegisteredLonnEntities)
+                RegisteredLonnEntities[e.Sid] = eLonn;
+        } else {
+            lock (RegisteredEntities)
+                RegisteredEntities[e.Sid] = e;
+        }
     }
     
     private static void RegisterStyle(RegisteredPlaceable e) {
-        lock (RegisteredStyles)
-            RegisteredStyles[e.Sid] = e;
-    }
-    
-    private static void RegisterLonnStyle(RegisteredLonnPlaceable e) {
-        lock (RegisteredLonnStyles)
-            RegisteredLonnStyles[e.Sid] = e;
+        if (e is RegisteredLonnPlaceable eLonn) {
+            lock (RegisteredLonnStyles)
+                RegisteredLonnStyles[e.Sid] = eLonn;
+        } else {
+            lock (RegisteredStyles)
+                RegisteredStyles[e.Sid] = e;
+        }
     }
 
     private static void RegisterHardcoded() {
@@ -526,7 +527,7 @@ public static class EntityRegistry {
                     info.Fields = fields;
                 }
 
-                RegisterLonnEntity(info);
+                RegisterEntity(info);
 
                 if (RysyEngine.Scene is EditorScene editor) {
                     editor.ClearMapRenderCache();
@@ -614,7 +615,7 @@ public static class EntityRegistry {
     private static void RegisterType([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type t, RegisteredPlaceableType rt, CustomEntityAttribute attr, ModMeta? mod = null) {
         var sid = attr.Name;
 
-        var info = GetOrCreateInfo(sid, rt, false);
+        var info = GetOrCreateInfo(sid, rt, t.IsAssignableTo(typeof(IHasLonnPlugin)));
         info.CSharpType = t;
 
         if (!HandleAssociatedMods(info, attr.AssociatedMods, mod))
@@ -652,7 +653,7 @@ public static class EntityRegistry {
     private static void RegisterFrom(Assembly asm, ModMeta? mod = null) {
         foreach (var (t, rt) in GetEntityTypesFromAsm(asm)) {
             var attrs = t.GetCustomAttributes<CustomEntityAttribute>()
-                .Where(attr => HandleAssociatedMods(GetOrCreateInfo(attr.Name, rt, false), attr.AssociatedMods, mod))
+                .Where(attr => HandleAssociatedMods(GetOrCreateInfo(attr.Name, rt, t.IsAssignableTo(typeof(IHasLonnPlugin))), attr.AssociatedMods, mod))
                 .ToList();
             
             if (attrs.Count == 0)
@@ -696,7 +697,7 @@ public static class EntityRegistry {
             placement.PlacementHandler = rt == RegisteredPlaceableType.Trigger ? EntityPlacementHandler.Trigger : EntityPlacementHandler.Entity;
             placement.RegisteredPlaceableType = rt;
             
-            var info = GetOrCreateInfo(placement.Sid, rt, false);
+            var info = GetOrCreateInfo(placement.Sid, rt, t.IsAssignableTo(typeof(IHasLonnPlugin)));
             info.MainPlacement ??= placement;
             info.Placements.Add(placement);
         }
