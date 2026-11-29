@@ -110,7 +110,7 @@ public class LuaTilesetsDictionaryWrapper(TileLayer layer) : DictionaryWrapper(G
         return tiles.SafeToDictionary(x => x.Item2, x => (object) x.Key.ToString());
     }
 
-    public Field CreateField(object def) {
+    public Field CreateField(object? def) {
         return Fields.TileDropdown(def.ToStringInvariant().FirstOrDefault('3'), TileLayer == TileLayer.Bg);
     }
 }
