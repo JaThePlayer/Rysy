@@ -96,7 +96,7 @@ public sealed record class FloatField : Field, IFieldConvertible<int>, IFieldCon
 
     public static Field Create(object? def, IUntypedData fieldInfoEntry) {
         if (fieldInfoEntry.TryGetValue("options", out _) 
-            && Fields.CreateLonnDropdown(fieldInfoEntry, def ?? "", x => {
+            && Fields.CreateLonnDropdown(fieldInfoEntry, def, x => {
                 try {
                     return (true, Convert.ToSingle(x, CultureInfo.InvariantCulture));
                 } catch {

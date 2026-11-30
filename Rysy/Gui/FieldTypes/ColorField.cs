@@ -6,12 +6,6 @@ namespace Rysy.Gui.FieldTypes;
 public sealed record ColorField : Field, ILonnField, IListFieldExtender, IFieldConvertible<string>, IFieldConvertible<Color> {
     public static string Name => "color";
 
-    // stores the original string passed to SetDefault.
-    // this is so that if the map stored a non-lowercase hex color, the field won't get marked as edited due to the string->Color->string roundtrip which will make it all lowercase.
-    // set to null as soon as the field gets edited.
-    //private string? ValueString;
-
-    //public Color? Default { get; set; }
     public string? Default { get; set; }
 
     public bool XnaColorsAllowed { get; set; } = true;
@@ -42,20 +36,27 @@ public sealed record ColorField : Field, ILonnField, IListFieldExtender, IFieldC
         Default = default;
     }
 
-    public bool ValueToColor(object? value, out Color color) {
+    public ValidationResult ValueToColor(object? value, out Color color) {
         var valueStr = ValueToString(value);
         if (string.IsNullOrWhiteSpace(valueStr)) {
             color = default;
-            return NullAllowed;
+            return NullAllowed ? ValidationResult.Ok : ValidationResult.MustBeColor(Format);
         }
 
         // ColorHelper supports 7-length colors due to frost helper backwards compat, but we shouldn't allow it anymore.
         if (valueStr.Length == 7) {
             color = default;
-            return false;
+            return ValidationResult.MustBeColor(Format);
         }
         
-        return ColorHelper.TryGet(valueStr, Format, out color, XnaColorsAllowed);
+        if (ColorHelper.TryGet(valueStr, Format, out color, XnaColorsAllowed))
+            return ValidationResult.Ok;
+
+        if (Format == ColorFormat.Rgb && ColorHelper.TryGet(valueStr, ColorFormat.Rgba, out color, XnaColorsAllowed)) {
+            return ValidationResult.ShouldBeRgbButIsRgba;
+        }
+
+        return ValidationResult.MustBeColor(Format);
     }
 
     public override string ValueToString(object? value) {
@@ -70,7 +71,10 @@ public sealed record ColorField : Field, ILonnField, IListFieldExtender, IFieldC
         if (value is null && !NullAllowed) 
             return ValidationResult.CantBeNull;
 
-        return ValueToColor(value, out _) ? base.IsValid(value) : ValidationResult.MustBeColor(Format);
+        return ValidationResult.Combine(
+            base.IsValid(value),
+            ValueToColor(value, out _)
+        );
     }
 
     protected override object? DoRenderGui(string fieldName, object? value) {
@@ -138,7 +142,7 @@ public sealed record ColorField : Field, ILonnField, IListFieldExtender, IFieldC
             colorField.AllowNull().TreatEmptyAsNull();
         }
         
-        colorField.SetDefault(def?.ToString() ?? "");
+        colorField.SetDefault(def?.ToString()!);
 
         return colorField;
     }
@@ -200,7 +204,7 @@ public sealed record ColorField : Field, ILonnField, IListFieldExtender, IFieldC
         => ValueToString(value);
 
     Color IFieldConvertible<Color>.ConvertMapDataValue(object value) {
-        if (ValueToColor(value, out var color)) {
+        if (ValueToColor(value, out var color).IsOk) {
             return color;
         }
 

@@ -707,13 +707,6 @@ public static class EntityRegistry {
         var sid = from.Sid ?? throw new NullReferenceException($"Placement.SID is null");
         Dictionary<string, object> data = new(from.ValueOverrides, StringComparer.Ordinal);
 
-        if (GetFields(sid, from.RegisteredPlaceableType) is {} fields) {
-            foreach (var (name, field) in fields) {
-                if (!data.ContainsKey(name))
-                    data.Add(name, field.GetDefault());
-            }
-        }
-
         data = data.Where(kv => kv.Value is { }).ToDictionary(StringComparer.Ordinal);
 
         return data;
