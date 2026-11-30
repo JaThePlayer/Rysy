@@ -4,7 +4,7 @@ namespace Rysy.Gui.FieldTypes;
 
 public record EntitySidField : DropdownField<string> {
     private static Cache<Dictionary<string, Searchable>> CreateCache(RegisteredPlaceableType types) {
-        return EntityRegistry.Entities.Chain(x =>
+        return PlaceableRegistry.Entities.Chain(x =>
             x.Where(y => (y.Value.Type & types) != 0)
             .ToDictionary(y => y.Key, 
                 y => new Searchable(y.Key, y.Value.AssociatedModNames, y.Value.Tags)));

@@ -302,7 +302,7 @@ public abstract class DecalRegistryProperty {
         var sid = placement.Sid ?? "";
         var prop = CreateNewUninitialized(sid);
         
-        if (EntityRegistry.GetFields(sid, RegisteredPlaceableType.DecalRegistryProperty) is {} fields) {
+        if (PlaceableRegistry.GetFields(sid, RegisteredPlaceableType.DecalRegistryProperty) is {} fields) {
             foreach (var (name, field) in fields) {
                 prop.Data[name] = field.GetDefault();
             }
@@ -331,7 +331,7 @@ public abstract class DecalRegistryProperty {
     private static DecalRegistryProperty CreateNewUninitialized(string propType) {
         DecalRegistryProperty? prop = null;
 
-        if (EntityRegistry.RegisteredDecalRegistryProperties.TryGetValue(propType, out var type) && type.CSharpType is {} csharpType) {
+        if (PlaceableRegistry.RegisteredDecalRegistryProperties.TryGetValue(propType, out var type) && type.CSharpType is {} csharpType) {
             try {
                 prop = (DecalRegistryProperty) Activator.CreateInstance(csharpType)!;
             } catch (Exception e) {

@@ -144,14 +144,14 @@ public static class HistorySerializer {
         }
 
         if (el.TryGetValue("_registeredEntity", out var entityType)) {
-            type = EntityRegistry.GetTypeForSid(el.Name ?? "", entityType switch {
+            type = PlaceableRegistry.GetTypeForSid(el.Name ?? "", entityType switch {
                 "Entity" => RegisteredPlaceableType.Entity,
                 "Trigger" => RegisteredPlaceableType.Trigger,
                 "Style" => RegisteredPlaceableType.Style,
                 _ => RegisteredPlaceableType.Entity
             });
             if (type is not null) {
-                ret = (T)(object)EntityRegistry.Create(el, room, false)!;
+                ret = (T)(object)PlaceableRegistry.Create(el, room, false)!;
                 return true;
             }
         }

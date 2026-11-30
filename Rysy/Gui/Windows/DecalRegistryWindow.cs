@@ -112,7 +112,7 @@ public sealed class DecalRegistryWindow : Window {
     }
 
     public static FieldList GetFields(DecalRegistryProperty main) {
-        FieldList fieldInfo = EntityRegistry.GetFields(main.Name, RegisteredPlaceableType.DecalRegistryProperty);
+        FieldList fieldInfo = PlaceableRegistry.GetFields(main.Name, RegisteredPlaceableType.DecalRegistryProperty);
 
         var fields = new FieldList();
         var order = new List<string>();
@@ -327,7 +327,7 @@ public sealed class DecalRegistryWindow : Window {
 
             if (ImGui.BeginPopupContextWindow(popupid, ImGuiPopupFlags.NoOpenOverExistingPopup | ImGuiPopupFlags.MouseButtonRight)) {
                 var blocked = entry.Props.Where(p => !p.AllowMultiple).Select(p => p.Name).ToHashSet();
-                var placements = EntityRegistry.DecalRegistryPropertyPlacements.Where(p => !blocked.Contains(p.Sid ?? ""));
+                var placements = PlaceableRegistry.DecalRegistryPropertyPlacements.Where(p => !blocked.Contains(p.Sid ?? ""));
                 
                 ImGuiManager.List(placements, p => new Searchable(p.Sid ?? p.Name), _newPropertyComboCache, (pl) => {
                     var prop = DecalRegistryProperty.CreateFromPlacement(pl);

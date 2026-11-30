@@ -72,8 +72,8 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
             return null;
 
         var trivial = Sid switch {
-            EntityRegistry.BgDecalSid => EntityPlacementHandler.BgDecals,
-            EntityRegistry.FgDecalSid => EntityPlacementHandler.FgDecals,
+            PlaceableRegistry.BgDecalSid => EntityPlacementHandler.BgDecals,
+            PlaceableRegistry.FgDecalSid => EntityPlacementHandler.FgDecals,
             _ => null,
         };
 
@@ -81,7 +81,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
             return trivial;
         };
 
-        var t = EntityRegistry.GetTypeForSid(Sid, RegisteredPlaceableType);
+        var t = PlaceableRegistry.GetTypeForSid(Sid, RegisteredPlaceableType);
 
         if (t is not { }) {
             return null;
@@ -105,7 +105,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
     /// </summary>
     [AllowNull]
     public string Group {
-        get => field ?? (Sid is not (EntityRegistry.FgDecalSid or EntityRegistry.BgDecalSid) ? Sid : null) ?? Name;
+        get => field ?? (Sid is not (PlaceableRegistry.FgDecalSid or PlaceableRegistry.BgDecalSid) ? Sid : null) ?? Name;
         set;
     }
     
@@ -215,7 +215,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
         }
 
         if (Sid is { } sid) {
-            return EntityRegistry.GetDefiningMod(sid, RegisteredPlaceableType);
+            return PlaceableRegistry.GetDefiningMod(sid, RegisteredPlaceableType);
         }
 
         return null;
@@ -240,7 +240,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
         if (Sid is null)
             return;
         
-        var info = EntityRegistry.GetInfo(Sid, RegisteredPlaceableType, null);
+        var info = PlaceableRegistry.GetInfo(Sid, RegisteredPlaceableType, null);
         var lonnInfo = info as RegisteredLonnPlaceable;
         if (info is null)
             return;
@@ -316,7 +316,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
         if (fakeEntity is null)
             return;
         
-        _associatedMods ??= EntityRegistry.GetAssociatedMods(fakeEntity);
+        _associatedMods ??= PlaceableRegistry.GetAssociatedMods(fakeEntity);
         _associatedTags ??= fakeEntity.Tags ?? [];
     }
 
@@ -472,17 +472,17 @@ public record class EntityPlacementHandler(SelectionLayer Layer) : IPlacementHan
         Entity? entity = null;
         switch (Layer) {
             case SelectionLayer.Entities:
-                entity = EntityRegistry.Create(placement, pos, room, false, false);
+                entity = PlaceableRegistry.Create(placement, pos, room, false, false);
                 break;
             case SelectionLayer.FgDecals:
-                entity = EntityRegistry.Create(placement, pos, room, false, false);
+                entity = PlaceableRegistry.Create(placement, pos, room, false, false);
                 entity.AsDecal()!.Fg = true;
                 break;
             case SelectionLayer.BgDecals:
-                entity = EntityRegistry.Create(placement, pos, room, false, false);
+                entity = PlaceableRegistry.Create(placement, pos, room, false, false);
                 break;
             case SelectionLayer.Triggers:
-                entity = EntityRegistry.Create(placement, pos, room, false, true);
+                entity = PlaceableRegistry.Create(placement, pos, room, false, true);
                 break;
         }
 
@@ -609,7 +609,7 @@ public record class RoomPlacementHandler : IPlacementHandler {
         newRoom.Pos = pos;
 
         if (placement.Bool("hasPlayer")) {
-            newRoom.Entities.Add(EntityRegistry.CreateFromMainPlacement("player", new Vector2(2, 2) * 8f, newRoom, new()));
+            newRoom.Entities.Add(PlaceableRegistry.CreateFromMainPlacement("player", new Vector2(2, 2) * 8f, newRoom, new()));
         }
 
         return new RoomSelectionHandler(newRoom);

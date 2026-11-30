@@ -101,7 +101,7 @@ internal sealed class Cloudscape : LonnStyle, IPlaceable {
         : Color.Transparent;
 
     public static FieldList GetFields() {
-        var baseFields = (EntityRegistry.GetInfo("CommunalHelper/Cloudscape", RegisteredPlaceableType.Style, true) as RegisteredLonnPlaceable)!
+        var baseFields = (PlaceableRegistry.GetInfo("CommunalHelper/Cloudscape", RegisteredPlaceableType.Style, true) as RegisteredLonnPlaceable)!
             .LonnStylePlugin!.FieldList!(null!);
 
         baseFields["bgColor"] = Fields.Rgba("4f9af7ff");

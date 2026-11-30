@@ -34,6 +34,6 @@ internal class LonnStyle : Style, IHasLonnPlugin {
     public override void Unpack(BinaryPacker.Element from) {
         base.Unpack(from);
 
-        _lonnPluginRef = EntityRegistry.RegisteredLonnStyles.GetReference(from.Name ?? "");
+        _lonnPluginRef = PlaceableRegistry.RegisteredLonnStyles.GetReference(from.Name ?? "");
     }
 }

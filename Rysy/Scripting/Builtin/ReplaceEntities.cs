@@ -18,13 +18,13 @@ public sealed class ReplaceEntities : Script {
         var origSid = args.Get<string>("from");
         var newSid = args.Get<string>("to");
 
-        var mainPlacement = EntityRegistry.EntityPlacements.Value.FirstOrDefault(pl => pl.Sid == newSid);
+        var mainPlacement = PlaceableRegistry.EntityPlacements.Value.FirstOrDefault(pl => pl.Sid == newSid);
         if (mainPlacement is null)
         {
             throw new Exception($"Can't run the script, as there are no placements for {newSid}");
         }
 
-        var tempEntity = EntityRegistry.Create(mainPlacement, new(), room: args.Rooms[0], assignId: false, isTrigger: false);
+        var tempEntity = PlaceableRegistry.Create(mainPlacement, new(), room: args.Rooms[0], assignId: false, isTrigger: false);
         var (fields, existChecker) = EntityPropertyWindow.GetFields(tempEntity);
 
         fields.Remove("width");
