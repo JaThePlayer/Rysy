@@ -527,10 +527,10 @@ public abstract class Entity : ILuaWrapper, ILuaTableBound, IConvertibleToPlacem
     };
 
     /// <summary>
-    /// Creates a clone of this entity by creating a placement out of this entity, then using <see cref="EntityRegistry.Create(Placement, Microsoft.Xna.Framework.Vector2, Room, bool, bool)"/>
+    /// Creates a clone of this entity by creating a placement out of this entity, then using <see cref="PlaceableRegistry.Create(Placement, Microsoft.Xna.Framework.Vector2, Room, bool, bool)"/>
     /// </summary>
     public Entity Clone() {
-        var clone = EntityRegistry.Create(ToPlacement(), Pos, Room, false, this is Trigger);
+        var clone = PlaceableRegistry.Create(ToPlacement(), Pos, Room, false, this is Trigger);
         clone.Id = Id;
 
         return clone;
@@ -544,7 +544,7 @@ public abstract class Entity : ILuaWrapper, ILuaTableBound, IConvertibleToPlacem
         var placement = ToPlacement();
         manipulator(placement);
 
-        var clone = EntityRegistry.Create(placement, Pos, Room, false, this is Trigger);
+        var clone = PlaceableRegistry.Create(placement, Pos, Room, false, this is Trigger);
         clone.Id = Id;
         
         if (placement.ValueOverrides.TryGetValue("x", out var x) && x is IConvertible) {
@@ -753,7 +753,7 @@ public abstract class Entity : ILuaWrapper, ILuaTableBound, IConvertibleToPlacem
     /// Checks whether the given value for a EntityData key is the default value for that key, based on the main placement for this entity's SID.
     /// </summary>
     public bool IsDefault(string key, object val) {
-        var values = EntityRegistry.GetMainPlacementValues(Name, RegistryType);
+        var values = PlaceableRegistry.GetMainPlacementValues(Name, RegistryType);
 
         if (!values.TryGetValue(key, out var defVal)) {
             return false;
@@ -824,16 +824,16 @@ public abstract class Entity : ILuaWrapper, ILuaTableBound, IConvertibleToPlacem
         return new Placement(EntityData.Sid) {
             Sid = EntityData.Sid,
             PlacementHandler = this is Trigger ? EntityPlacementHandler.Trigger : EntityPlacementHandler.Entity,
-            RegisteredEntityType = RegistryType,
+            RegisteredPlaceableType = RegistryType,
             ValueOverrides = overrides,
             Nodes = Nodes?.Select(n => n.Pos).ToArray()
         };
     }
 
-    public RegisteredEntityType RegistryType =>
-        this is Trigger ? RegisteredEntityType.Trigger
-        : this is Decal ? RegisteredEntityType.Decal
-        : RegisteredEntityType.Entity;
+    public RegisteredPlaceableType RegistryType =>
+        this is Trigger ? RegisteredPlaceableType.Trigger
+        : this is Decal ? RegisteredPlaceableType.Decal
+        : RegisteredPlaceableType.Entity;
     
     public Decal? AsDecal() => this as Decal;
     public Trigger? AsTrigger() => this as Trigger;
@@ -907,7 +907,7 @@ public abstract class Entity : ILuaWrapper, ILuaTableBound, IConvertibleToPlacem
     }
 
     #region IBindTarget
-    FieldList IBindTarget.GetFields() => EntityRegistry.GetFields(this);
+    FieldList IBindTarget.GetFields() => PlaceableRegistry.GetFields(this);
 
     object IBindTarget.GetValueForField(Field field, string key) {
         if (EntityData.TryGetValue(key, out var value))

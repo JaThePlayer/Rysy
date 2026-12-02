@@ -186,7 +186,7 @@ public class StylegroundWindow : Window, ISignalListener<MapSwapped> {
     }
 
     public static FieldList GetFields(Style main) {
-        var fieldInfo = EntityRegistry.GetFields(main.Name, RegisteredEntityType.Style);
+        var fieldInfo = PlaceableRegistry.GetFields(main.Name, RegisteredPlaceableType.Style);
 
         var fields = main is FakeStyle ? new FieldList() : Style.GetDefaultFields();
         fields.SetHiddenFields(fieldInfo.GetDynamicallyHiddenFields);
@@ -307,7 +307,7 @@ public class StylegroundWindow : Window, ISignalListener<MapSwapped> {
         ImGui.OpenPopupOnItemClick(id, ImGuiPopupFlags.MouseButtonLeft);
 
         if (ImGui.BeginPopupContextWindow(id, ImGuiPopupFlags.NoOpenOverExistingPopup | ImGuiPopupFlags.MouseButtonRight)) {
-            var placements = _fg ? EntityRegistry.FgStylegroundPlacements : EntityRegistry.BgStylegroundPlacements;
+            var placements = _fg ? PlaceableRegistry.FgStylegroundPlacements : PlaceableRegistry.BgStylegroundPlacements;
 
             using (_ = ScopedImGui.Child("_popup"u8, ImGuiManager.GetDropdownWindowSize(placements.Count))) {
                 ImGuiManager.List(placements, GetPlacementSearchable, _placementComboCache, pl => {

@@ -133,7 +133,7 @@ public sealed partial class Map : IPackable, ILuaWrapper, IDisposable, ISignalEm
         
         map.Rooms.Add(room);
         
-        room.Entities.Add(EntityRegistry.Create(new("player") {
+        room.Entities.Add(PlaceableRegistry.Create(new("player") {
             Attributes = new() {
                 ["x"] = 2 * 8,
                 ["y"] = 21 * 8,

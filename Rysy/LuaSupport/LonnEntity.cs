@@ -7,9 +7,9 @@ using System.Text.Json.Serialization;
 namespace Rysy.LuaSupport;
 
 public class LonnEntity : Entity, IHasLonnPlugin {
-    private ListenableDictionaryRef<string, RegisteredEntity> _lonnPluginRef;
+    private ListenableDictionaryRef<string, RegisteredLonnPlaceable> _lonnPluginRef;
     
-    ListenableDictionaryRef<string, RegisteredEntity> IHasLonnPlugin.LonnPluginRef { 
+    ListenableDictionaryRef<string, RegisteredLonnPlaceable> IHasLonnPlugin.LonnPluginRef { 
         get => _lonnPluginRef;
         set => _lonnPluginRef = value;
     }
@@ -37,7 +37,7 @@ public class LonnEntity : Entity, IHasLonnPlugin {
                 ClearRoomRenderCache();
             }
             
-            return exists ? info!.LonnPlugin : null;
+            return exists ? info!.LonnEntityPlugin : null;
         }
     }
 

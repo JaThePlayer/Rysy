@@ -58,7 +58,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
     [JsonIgnore]
     public Action<Entity>? Finalizer;
 
-    public RegisteredEntityType RegisteredEntityType { get; set; }
+    public RegisteredPlaceableType RegisteredPlaceableType { get; set; }
 
     [JsonIgnore]
     [field: JsonIgnore]
@@ -72,8 +72,8 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
             return null;
 
         var trivial = Sid switch {
-            EntityRegistry.BgDecalSid => EntityPlacementHandler.BgDecals,
-            EntityRegistry.FgDecalSid => EntityPlacementHandler.FgDecals,
+            PlaceableRegistry.BgDecalSid => EntityPlacementHandler.BgDecals,
+            PlaceableRegistry.FgDecalSid => EntityPlacementHandler.FgDecals,
             _ => null,
         };
 
@@ -81,7 +81,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
             return trivial;
         };
 
-        var t = EntityRegistry.GetTypeForSid(Sid, RegisteredEntityType);
+        var t = PlaceableRegistry.GetTypeForSid(Sid, RegisteredPlaceableType);
 
         if (t is not { }) {
             return null;
@@ -105,11 +105,11 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
     /// </summary>
     [AllowNull]
     public string Group {
-        get => field ?? (Sid is not (EntityRegistry.FgDecalSid or EntityRegistry.BgDecalSid) ? Sid : null) ?? Name;
+        get => field ?? (Sid is not (PlaceableRegistry.FgDecalSid or PlaceableRegistry.BgDecalSid) ? Sid : null) ?? Name;
         set;
     }
     
-    private List<string>? _associatedMods;
+    private IReadOnlyList<string>? _associatedMods;
     private IReadOnlyList<string>? _associatedTags;
 
     public Placement WithSid(string sid) {
@@ -215,7 +215,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
         }
 
         if (Sid is { } sid) {
-            return EntityRegistry.GetDefiningMod(sid, RegisteredEntityType);
+            return PlaceableRegistry.GetDefiningMod(sid, RegisteredPlaceableType);
         }
 
         return null;
@@ -240,7 +240,8 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
         if (Sid is null)
             return;
         
-        var info = EntityRegistry.GetInfo(Sid, RegisteredEntityType);
+        var info = PlaceableRegistry.GetInfo(Sid, RegisteredPlaceableType, null);
+        var lonnInfo = info as RegisteredLonnPlaceable;
         if (info is null)
             return;
 
@@ -267,9 +268,9 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
                 // Lonn triggers can alter tags via category as well as overriding Tags.
                 if (!Entity.OverrideCheckerTags.IsMemberOverridenIn(cSharpType)
                     && !Trigger.OverrideCheckerCategory.IsMemberOverridenIn(cSharpType)
-                    && info.LonnPlugin?.TriggerCategoryStrategy is not LonnEntityPlugin.LonnRetrievalStrategy.Function) {
+                    && lonnInfo?.LonnEntityPlugin?.TriggerCategoryStrategy is not LonnEntityPlugin.LonnRetrievalStrategy.Function) {
 
-                    if (info.LonnPlugin?.TriggerCategoryConst is { } knownCategoryFromLonn) {
+                    if (lonnInfo?.LonnEntityPlugin?.TriggerCategoryConst is { } knownCategoryFromLonn) {
                         _associatedTags = Trigger.GetTagsForCategory(knownCategoryFromLonn);
                     } else {
                         _associatedTags = Trigger.GetTagsForCategory(TriggerCategories.Default);
@@ -288,8 +289,8 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
             
             if (isEntity || isTrigger) {
                 if (!Entity.OverrideCheckerAssociatedMods.IsMemberOverridenIn(cSharpType)
-                    && info.LonnPlugin?.GetAssociatedModsStrategy is not LonnEntityPlugin.LonnRetrievalStrategy.Function) {
-                    _associatedMods = info.LonnPlugin?.AssociatedModsConst ?? info.AssociatedModNames;
+                    && lonnInfo?.LonnEntityPlugin?.GetAssociatedModsStrategy is not LonnEntityPlugin.LonnRetrievalStrategy.Function) {
+                    _associatedMods = lonnInfo?.LonnEntityPlugin?.AssociatedModsConst ?? info.AssociatedModNames;
                     neededForMods = false;
                 }
             }
@@ -315,14 +316,14 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
         if (fakeEntity is null)
             return;
         
-        _associatedMods ??= EntityRegistry.GetAssociatedMods(fakeEntity);
+        _associatedMods ??= PlaceableRegistry.GetAssociatedMods(fakeEntity);
         _associatedTags ??= fakeEntity.Tags ?? [];
     }
 
     /// <summary>
     /// Gets all mods that are associated with this placement. This list might not contain the mod returned by <see cref="GetDefiningMod"/>
     /// </summary>
-    public ReadOnlyList<string> GetAssociatedMods() {
+    public IReadOnlyList<string> GetAssociatedMods() {
         if (_associatedMods is { } cached)
             return cached;
 
@@ -385,7 +386,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
         if (other is null)
             return false;
         
-        return RegisteredEntityType == other.RegisteredEntityType
+        return RegisteredPlaceableType == other.RegisteredPlaceableType
             && Name == other.Name
             && Sid == other.Sid
             && ValueOverrides.SequenceEqual(other.ValueOverrides);
@@ -394,7 +395,7 @@ public record class Placement : IUntypedData, ISimilar<Placement> {
     public bool IsSimilarTo(Placement other) {
         if (ReferenceEquals(this, other))
             return true;
-        if (RegisteredEntityType != other.RegisteredEntityType)
+        if (RegisteredPlaceableType != other.RegisteredPlaceableType)
             return false;
         if (Sid != other.Sid)
             return false;
@@ -471,17 +472,17 @@ public record class EntityPlacementHandler(SelectionLayer Layer) : IPlacementHan
         Entity? entity = null;
         switch (Layer) {
             case SelectionLayer.Entities:
-                entity = EntityRegistry.Create(placement, pos, room, false, false);
+                entity = PlaceableRegistry.Create(placement, pos, room, false, false);
                 break;
             case SelectionLayer.FgDecals:
-                entity = EntityRegistry.Create(placement, pos, room, false, false);
+                entity = PlaceableRegistry.Create(placement, pos, room, false, false);
                 entity.AsDecal()!.Fg = true;
                 break;
             case SelectionLayer.BgDecals:
-                entity = EntityRegistry.Create(placement, pos, room, false, false);
+                entity = PlaceableRegistry.Create(placement, pos, room, false, false);
                 break;
             case SelectionLayer.Triggers:
-                entity = EntityRegistry.Create(placement, pos, room, false, true);
+                entity = PlaceableRegistry.Create(placement, pos, room, false, true);
                 break;
         }
 
@@ -608,7 +609,7 @@ public record class RoomPlacementHandler : IPlacementHandler {
         newRoom.Pos = pos;
 
         if (placement.Bool("hasPlayer")) {
-            newRoom.Entities.Add(EntityRegistry.CreateFromMainPlacement("player", new Vector2(2, 2) * 8f, newRoom, new()));
+            newRoom.Entities.Add(PlaceableRegistry.CreateFromMainPlacement("player", new Vector2(2, 2) * 8f, newRoom, new()));
         }
 
         return new RoomSelectionHandler(newRoom);

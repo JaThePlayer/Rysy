@@ -277,7 +277,7 @@ public sealed class EditorScene : Scene, ISignalListener<MapSwapped>, ISignalLis
             room.Name = current.Name;
         }
 
-        room.Entities.Add(EntityRegistry.Create(new("player") {
+        room.Entities.Add(PlaceableRegistry.Create(new("player") {
             Attributes = new() {
                 ["x"] = 20 * 8,
                 ["y"] = 12 * 8,
@@ -437,7 +437,7 @@ public sealed class EditorScene : Scene, ISignalListener<MapSwapped>, ISignalLis
 
             // Re-register entities
             if (input.Keyboard.IsKeyClicked(Keys.F6)) {
-                EntityRegistry.RegisterAsync().AsTask().Wait();
+                PlaceableRegistry.RegisterAsync().AsTask().Wait();
                 CurrentRoom?.ClearRenderCache();
                 GC.Collect(3);
             }
