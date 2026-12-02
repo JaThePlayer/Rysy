@@ -160,8 +160,8 @@ public static class PlaceableRegistry {
             false => GetRegistryFor(type).TryGetValue(sid, out var ret) ? ret : null,
             true => GetLonnRegistryFor(type).TryGetValue(sid, out var retLonn) ? retLonn : null,
             // look for non-lonn first
-            null => GetRegistryFor(type).TryGetValue(sid, out var ret2)
-                ? ret2 : (GetLonnRegistryFor(type).TryGetValue(sid, out var retLonn2) ? retLonn2 : null)
+            null => GetRegistryFor(type).TryGetValue(sid, out var ret2) ? ret2
+                : (GetLonnRegistryFor(type).TryGetValue(sid, out var retLonn2) ? retLonn2 : null)
         };
     }
 
@@ -573,11 +573,11 @@ public static class PlaceableRegistry {
     private static IEnumerable<(Type, RegisteredPlaceableType)> GetEntityTypesFromAsm(Assembly asm)
         => asm.GetTypes()
             .Where(t => !t.IsAbstract
-                        && (t.IsSubclassOf(typeof(Entity))
-                            || t.IsSubclassOf(typeof(Style))
-                            || t.IsSubclassOf(typeof(DecalRegistryProperty)))
-                        && t != typeof(UnknownEntity)
-                        && t != typeof(Trigger))
+                && (t.IsSubclassOf(typeof(Entity))
+                    || t.IsSubclassOf(typeof(Style))
+                    || t.IsSubclassOf(typeof(DecalRegistryProperty)))
+                && t != typeof(UnknownEntity)
+                && t != typeof(Trigger))
             .Select(t => (t, CSharpToRegisteredType(t)));
 
     private static List<string> GetSiDsForType(Type type)
