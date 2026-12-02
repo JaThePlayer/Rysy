@@ -869,4 +869,9 @@ public class MapMetaCassetteModifier {
         get => Data.Bool("oldBehavior");
         set => Data.Attributes["oldBehavior"] = value;
     }
+
+    public bool ActiveDuringTransitions {
+        get => Data.Bool("activeDuringTransitions");
+        set => Data.Attributes["activeDuringTransitions"] = value;
+    }
 }
