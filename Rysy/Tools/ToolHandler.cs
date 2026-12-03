@@ -36,7 +36,18 @@ public class ToolHandler : ISignalListener<ThemeChanged>, ISignalListener<Histor
     public QuickActionRegistry QuickActionRegistry { get; }
 
     public Tool CurrentTool {
-        get => field ??= _tools.FirstOrDefault() ?? throw new UnreachableException("No tools registered?");
+        get {
+            if (field == null) {
+                string defaultToolName = Settings.Instance.DefaultTool;
+                if (string.IsNullOrEmpty(defaultToolName)
+                    || !_tools.Any(tool => tool.Name == Settings.Instance.DefaultTool)) 
+                    defaultToolName = "selection";
+                field = _tools.FirstOrDefault(tool => tool.Name == defaultToolName)
+                        ?? _tools.FirstOrDefault()
+                        ?? throw new UnreachableException("No tools registered?");
+            }
+            return field;
+        }
         set {
             if (field != value) {
                 CancelInteraction();
