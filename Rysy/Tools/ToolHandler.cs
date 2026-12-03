@@ -196,6 +196,11 @@ public class ToolHandler : ISignalListener<ThemeChanged>, ISignalListener<Histor
             tool.InitHotkeys(tool.HotkeyHandler);
         }
 
+        handler.AddHotkeyFromSettings("tools.tileTool", "D1", () => SwapToToolID(0));
+        handler.AddHotkeyFromSettings("tools.placementTool", "D2", () => SwapToToolID(1));
+        handler.AddHotkeyFromSettings("tools.selectionTool", "D3", () => SwapToToolID(2));
+        handler.AddHotkeyFromSettings("tools.scriptTool", "D4", () => SwapToToolID(3));
+        
         handler.AddHotkeyFromSettings("tools.nextTool", "", () => SwapToNextTool(1), HotkeyModes.OnHoldSmoothInterval);
         handler.AddHotkeyFromSettings("tools.prevTool", "", () => SwapToNextTool(-1), HotkeyModes.OnHoldSmoothInterval);
         
@@ -214,6 +219,10 @@ public class ToolHandler : ISignalListener<ThemeChanged>, ISignalListener<Histor
             () => new RecentListWindow(this, QuickActionRegistry, Input), RecentListWindow.LangKey, settings, defaultState: true));
     }
 
+    private void SwapToToolID(int id) {
+        CurrentTool = _tools[id];
+    }
+    
     private void SwapToNextTool(int idOffset) {
         var i = _tools.IndexOf(CurrentTool);
         CurrentTool = _tools[(i + idOffset).MathMod(_tools.Count)];
