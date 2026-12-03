@@ -39,7 +39,9 @@ public class ToolHandler : ISignalListener<ThemeChanged>, ISignalListener<Histor
         get {
             if (field == null) {
                 string defaultToolName = Settings.Instance.DefaultTool;
-                if (string.IsNullOrEmpty(defaultToolName)) defaultToolName = "selection";
+                if (string.IsNullOrEmpty(defaultToolName)
+                    || !_tools.Any(tool => tool.Name == Settings.Instance.DefaultTool)) 
+                    defaultToolName = "selection";
                 field = _tools.FirstOrDefault(tool => tool.Name == defaultToolName)
                         ?? _tools.FirstOrDefault()
                         ?? throw new UnreachableException("No tools registered?");

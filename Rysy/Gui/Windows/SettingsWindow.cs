@@ -142,16 +142,16 @@ public sealed class SettingsWindow : Window {
         var toolList = RysyState.Scene.Get<ToolHandler>()?.Tools;
         if (toolList is { Count: > 0 }) {
             var selectionOrDefaultTool = toolList.FirstOrDefault(tool =>
-                tool.Name == "selection") ?? toolList[0];
+                tool.Name == "selection", toolList[0]);
             
-            if (string.IsNullOrEmpty(Settings.Instance.DefaultTool)) {
+            if (string.IsNullOrEmpty(Settings.Instance.DefaultTool)
+                || !toolList.Any(tool => tool.Name == Settings.Instance.DefaultTool)) {
                 Settings.Instance.DefaultTool = selectionOrDefaultTool.Name;
                 Settings.Instance.Save();
             }
             
             var defaultTool = toolList.FirstOrDefault(tool => 
-                                  tool.Name == Settings.Instance.DefaultTool) 
-                              ?? selectionOrDefaultTool;
+                                  tool.Name == Settings.Instance.DefaultTool, selectionOrDefaultTool);
                 
             if (ImGuiManager.Combo("Startup Tool",
                     ref defaultTool,
