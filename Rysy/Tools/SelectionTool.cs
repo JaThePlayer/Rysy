@@ -503,16 +503,20 @@ public class SelectionTool : Tool, ISelectionHotkeyTool {
             ClickInPlaceIdx = 0;
             return null;
         }
+        
+        int startIdx = ClickInPlaceIdx % selections.Count;
+        selections = selections.Skip(startIdx).Concat(selections.Take(startIdx)).ToList();
 
         var exceptCurrent = selections.Except(_currentSelections ?? []).ToList();
-        if (exceptCurrent.Count > 0)
+        if (exceptCurrent.Count > 0) {
             selections = exceptCurrent;
-
+        }
+        
         var exceptTiles = selections.Where(s => s.Handler is not TileSelectionHandler).ToList();
-        if (exceptTiles.Count > 0)
+        if (exceptTiles.Count > 0) 
             selections = exceptTiles;
         
-        return selections[ClickInPlaceIdx % selections.Count];
+        return selections[0];
     }
 
     private bool _hadSelectionsUnderCursorLastFrame;
@@ -949,9 +953,12 @@ public class SelectionTool : Tool, ISelectionHotkeyTool {
         if (rect.Width <= 1 && rect.Height <= 1 && selections.Count > 0) {
             // you just clicked in place, select only 1 selection
             if (selections.Count > 1) {
-                int idx = ClickInPlaceIdx % selections.Count;
+                if (selections.Where(s => s.Handler is not TileSelectionHandler).ToList()
+                    is { Count: > 0 } exceptTiles)
+                    selections = exceptTiles;
                 var toSelect = GetSelectionToBeSelectedOnClick(selections)!.Value;
-                ClickInPlaceIdx = (idx + 1) % selections.Count;
+                ClickInPlaceIdx = (selections.FindIndex(s =>
+                    s.Equals(toSelect)) + 1) % selections.Count;
 
                 finalSelections = [ toSelect ];
             } else if (_currentSelections?.Count > 0 && Input.Mouse.LeftDoubleClicked()) {
