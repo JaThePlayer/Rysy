@@ -7,6 +7,7 @@ using Rysy.Helpers;
 using Rysy.History;
 using Rysy.Layers;
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
 
 namespace Rysy.Tools;
 
@@ -137,8 +138,14 @@ public abstract class Tool {
     public string GetPersistenceMaterialKeyForLayer(string layer) => $"{PersistenceGroup}.{layer}.Material";
 
     public virtual object? MaterialToPersistenceObj(object? material) => material;
-    public virtual object? PersistenceObjToMaterial(object? material) => material;
-    
+
+    public virtual object? PersistenceObjToMaterial(object? material) {
+        if (material is string str)
+            return DeserializeMaterial(Layer, str);
+
+        return material;
+    }
+
     /// <summary>
     /// Gets or sets the currently selected material.
     /// </summary>
@@ -150,7 +157,7 @@ public abstract class Tool {
 
             if (UsePersistence && Persistence.Instance?.Get<object>(PersistenceMaterialKey, null!) is { } persisted) {
                 _material = PersistenceObjToMaterial(persisted);
-                return persisted;
+                return _material;
             }
 
             _material = false;
@@ -255,17 +262,19 @@ public abstract class Tool {
         var search = GetCachedSearch();
 
         var currMaterial = Material;
+        
         if (currMaterial is null) {
             if (search.Count > 0 && search[0].Count > 0)
-                Material = search[0][0];
+                Material = search[0][0].material;
             return;
         }
-
+        
         for (int i = 0; i < search.Count; i++) {
             var group = search[i];
 
             for (int j = 0; j < group.Count; j++) {
                 var item = group[j];
+                
                 if (currMaterial.Equals(item.material) || (currMaterial is Placement pl && item.material is Placement other && pl.Name == other.Name && pl.Sid == other.Sid)) {
                     // Next in this group
                     if (j + by >= 0 && j + by < group.Count) {
@@ -294,6 +303,9 @@ public abstract class Tool {
                 }
             }
         }
+        
+        if (search.Count > 0 && search[0].Count > 0)
+            Material = search[0][0].material;
     }
 
     public virtual Cache<IReadOnlyList<object>> GetMaterials(IEditorLayer layer)
