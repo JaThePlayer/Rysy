@@ -10,7 +10,7 @@ public sealed class Kevin : Entity, IPlaceable {
     public override bool ResizableX => true;
     public override bool ResizableY => true;
 
-    public override Point RecommendedMinimumSize => new(16, 16);
+    public override Point RecommendedMinimumSize => new(24, 24);
 
     public override IEnumerable<ISprite> GetSprites() {
         var pos = Pos;
@@ -24,8 +24,8 @@ public sealed class Kevin : Entity, IPlaceable {
         };
 
         yield return ISprite.Rect(pos.Add(2, 2), w - 4, h - 4, new(98f / 255f, 34f / 255f, 43f / 255f));
-        yield return ISprite.NineSliceFromTexture(pos, w, h, frame);
         yield return ISprite.FromTexture(pos.Add(w / 2, h / 2), "objects/crushblock/idle_face").Centered();
+        yield return ISprite.NineSliceFromTexture(pos, w, h, frame);
     }
 
     public static FieldList GetFields() => new(new {

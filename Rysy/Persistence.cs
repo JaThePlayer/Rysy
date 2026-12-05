@@ -20,13 +20,32 @@ public class Persistence : ISignalEmitter, IHasJsonCtx<Persistence> {
     public static Persistence Save(Persistence settings) {
         return SettingsHelper.Save<Persistence>(settings, FileLocation, perProfile: true);
     }
+        
+    private static object? JsonElementToPrimitive(JsonElement element) {
+        return element.ValueKind switch {
+            JsonValueKind.String => element.GetString(),
+            JsonValueKind.Number =>
+                element.TryGetInt32(out var i) ? i :
+                element.TryGetInt64(out var l) ? l :
+                element.TryGetSingle(out var f) ? f :
+                element.TryGetDouble(out var d) ? d :
+                element.GetRawText(),
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            JsonValueKind.Null => null,
+            _ => element.GetRawText()
+        };
+    }
     
 #if NET9_0_OR_GREATER
     public T Get<T>(ReadOnlySpan<char> key, T defaultValue) {
         var values = Values.GetAlternateLookup<ReadOnlySpan<char>>();
         if (values.TryGetValue(key, out var ret)) {
             if (ret is JsonElement e) {
-                ret = e.Deserialize<T>();
+                if (typeof(T) == typeof(object))
+                    ret = JsonElementToPrimitive(e);
+                else
+                    ret = e.Deserialize<T>();
                 values[key] = ret!;
             }
             return (T) ret!;
@@ -47,7 +66,10 @@ public class Persistence : ISignalEmitter, IHasJsonCtx<Persistence> {
     public T Get<T>(string key, T defaultValue) {
         if (Values.TryGetValue(key, out var ret)) {
             if (ret is JsonElement e) {
-                ret = e.Deserialize<T>();
+                if (typeof(T) == typeof(object))
+                    ret = JsonElementToPrimitive(e);
+                else
+                    ret = e.Deserialize<T>();
                 Values[key] = ret!;
             }
             return (T) ret!;
