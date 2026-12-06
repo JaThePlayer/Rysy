@@ -8,7 +8,7 @@ public sealed record SwapDecalLayerAction(EntityRef ToSwap) : IHistoryAction {
         if (ToSwap.TryResolve(map) is not Decal decal)
             return false;
 
-        var swapped = decal.CloneWith(pl => pl.Sid = decal.Fg ? EntityRegistry.BgDecalSid : EntityRegistry.FgDecalSid);
+        var swapped = decal.CloneWith(pl => pl.Sid = decal.Fg ? PlaceableRegistry.BgDecalSid : PlaceableRegistry.FgDecalSid);
         
         decal.TransferHandlersTo(swapped);
 

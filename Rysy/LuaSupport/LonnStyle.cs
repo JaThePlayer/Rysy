@@ -4,10 +4,10 @@ using System.Text.Json.Serialization;
 
 namespace Rysy.LuaSupport;
 
-internal class LuaStyle : Style, IHasLonnPlugin {
-    private ListenableDictionaryRef<string, RegisteredEntity> _lonnPluginRef;
+internal class LonnStyle : Style, IHasLonnPlugin {
+    private ListenableDictionaryRef<string, RegisteredLonnPlaceable> _lonnPluginRef;
     
-    ListenableDictionaryRef<string, RegisteredEntity> IHasLonnPlugin.LonnPluginRef { 
+    ListenableDictionaryRef<string, RegisteredLonnPlaceable> IHasLonnPlugin.LonnPluginRef { 
         get => _lonnPluginRef;
         set => _lonnPluginRef = value;
     }
@@ -34,6 +34,6 @@ internal class LuaStyle : Style, IHasLonnPlugin {
     public override void Unpack(BinaryPacker.Element from) {
         base.Unpack(from);
 
-        _lonnPluginRef = EntityRegistry.RegisteredStyles.GetReference(from.Name ?? "");
+        _lonnPluginRef = PlaceableRegistry.RegisteredLonnStyles.GetReference(from.Name ?? "");
     }
 }

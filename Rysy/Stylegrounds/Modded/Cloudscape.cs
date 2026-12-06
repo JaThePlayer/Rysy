@@ -12,8 +12,8 @@ using System.Runtime.InteropServices;
 
 namespace Rysy.Stylegrounds.Modded;
 
-[CustomEntity("CommunalHelper/Cloudscape")]
-internal sealed class Cloudscape : LuaStyle, IPlaceable {
+[CustomEntity("CommunalHelper/Cloudscape", associatedMods: [ "CommunalHelper" ])]
+internal sealed class Cloudscape : LonnStyle, IPlaceable {
     [Bind("seed")] 
     internal string Seed = "";
 
@@ -101,8 +101,8 @@ internal sealed class Cloudscape : LuaStyle, IPlaceable {
         : Color.Transparent;
 
     public static FieldList GetFields() {
-        var baseFields = EntityRegistry.GetInfo("CommunalHelper/Cloudscape", RegisteredEntityType.Style)!
-            .LonnStylePlugin!.FieldList!(null!);
+        var baseFields = (PlaceableRegistry.GetInfo("CommunalHelper/Cloudscape", RegisteredPlaceableType.Style, true) as RegisteredLonnPlaceable)?
+            .LonnStylePlugin?.FieldList?.Invoke(null!) ?? new FieldList();
 
         baseFields["bgColor"] = Fields.Rgba("4f9af7ff");
         baseFields["lightningFlashColor"] = Fields.Rgba("ffffff");

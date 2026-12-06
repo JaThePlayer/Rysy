@@ -40,7 +40,7 @@ public class RoomAttributeChangeAction : IHistoryAction {
                     // Add checkpoint
                     var firstSpawnPoint = _room.Entities.OfType<Player>().FirstOrDefault()?.Pos ?? new Vector2();
 
-                    _addedCheckpoint = EntityRegistry.Create(new("checkpoint") {
+                    _addedCheckpoint = PlaceableRegistry.Create(new("checkpoint") {
                         Attributes = new() {
                             ["bg"] = "",
                             ["checkpointID"] = -1,

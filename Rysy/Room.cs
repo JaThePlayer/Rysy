@@ -188,14 +188,14 @@ public sealed class Room : IPackable, ILuaWrapper {
                 case "entities":
                     Entities.Clear();
                     foreach (var entity in child.Children) {
-                        Entities.Add(EntityRegistry.Create(entity, this, trigger: false));
+                        Entities.Add(PlaceableRegistry.Create(entity, this, trigger: false));
                     }
 
                     break;
                 case "triggers":
                     Triggers.Clear();
                     foreach (var entity in child.Children) {
-                        Triggers.Add(EntityRegistry.Create(entity, this, trigger: true));
+                        Triggers.Add(PlaceableRegistry.Create(entity, this, trigger: true));
                     }
                     break;
                 case "objtiles":

@@ -120,9 +120,9 @@ public static class SelectionContextWindowRegistry {
     private static ContextWindowDraw ConvertTilesToEntity(TileLayer targetLayer) {
         return (ISelectionHandler main, IEnumerable<Selection> all, PopupCtx ctx) => {
 
-            TilegridEntityTypes ??= EntityRegistry.Registered.CreateCache(sidToType => sidToType
+            TilegridEntityTypes ??= PlaceableRegistry.Entities.Chain(sidToType => sidToType
                 .Where(kv => kv.Value.CSharpType?.IsSubclassOf(typeof(TilegridEntity)) ?? false)
-                .Select(kv => (kv.Key, Type: kv.Value.CSharpType!, ((TilegridEntity)EntityRegistry.CreateFromMainPlacement(kv.Key, default, Room.DummyRoom)).Layer))
+                .Select(kv => (kv.Key, Type: kv.Value.CSharpType!, ((TilegridEntity)PlaceableRegistry.CreateFromMainPlacement(kv.Key, default, Room.DummyRoom)).Layer))
                 .ToList()
             );
             if (main is not TileSelectionHandler tileHandler) {
@@ -138,7 +138,7 @@ public static class SelectionContextWindowRegistry {
                         actions.Add(tileHandler.DeleteSelf());
 
                         var pos = tileHandler.Rect.Location.ToVector2();
-                        var fancyTile = ((TilegridEntity)EntityRegistry.CreateFromMainPlacement(sid, pos, ctx.Room, isTrigger: false)).ChangeTilesTo(tiles);
+                        var fancyTile = ((TilegridEntity)PlaceableRegistry.CreateFromMainPlacement(sid, pos, ctx.Room, isTrigger: false)).ChangeTilesTo(tiles);
 
                         actions.Add(new AddEntityAction(fancyTile, ctx.Room));
 

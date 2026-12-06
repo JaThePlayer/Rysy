@@ -33,7 +33,7 @@ await ReplUtils.LoadHeadless(cSharpPlugins: true, luaPlugins: true);
         }
 
         await ModRegistry.LoadAllAsync(Profile.Instance.ModsDirectory, componentRegistry, null, cSharpPlugins);
-        await EntityRegistry.RegisterAsync(task: null, loadLuaPlugins: luaPlugins);
+        await PlaceableRegistry.RegisterAsync(task: null, loadLuaPlugins: luaPlugins);
         Gfx.HeadlessSetup();
     }
 }

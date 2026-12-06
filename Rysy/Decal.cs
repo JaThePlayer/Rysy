@@ -118,9 +118,9 @@ public sealed partial class Decal : Entity, IPlaceable {
     }
 
     public static Decal Create(BinaryPacker.Element from, bool fg, Room room) {
-        from.Name = fg ? EntityRegistry.FgDecalSid : EntityRegistry.BgDecalSid;
+        from.Name = fg ? PlaceableRegistry.FgDecalSid : PlaceableRegistry.BgDecalSid;
 
-        var dec = (Decal)EntityRegistry.Create(from, room, false);
+        var dec = (Decal)PlaceableRegistry.Create(from, room, false);
 
         dec.Texture = dec.Texture.TrimEnd(".png", StringComparison.Ordinal);
         
@@ -171,7 +171,7 @@ public sealed partial class Decal : Entity, IPlaceable {
                 ["color"] = color.ToRgbaString(),
             },
             PlacementHandler = fg ? EntityPlacementHandler.FgDecals : EntityPlacementHandler.BgDecals,
-            Sid = fg ? EntityRegistry.FgDecalSid : EntityRegistry.BgDecalSid,
+            Sid = fg ? PlaceableRegistry.FgDecalSid : PlaceableRegistry.BgDecalSid,
         };
     }
 

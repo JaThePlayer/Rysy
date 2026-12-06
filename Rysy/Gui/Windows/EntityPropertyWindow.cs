@@ -16,7 +16,7 @@ public class EntityPropertyWindow : FormWindow, ISignalListener<HistoryChanged> 
     public static (FieldList, Func<string, bool> exists) GetFields(Entity main) {
         ArgumentNullException.ThrowIfNull(main);
 
-        var fieldInfo = EntityRegistry.GetFields(main);
+        var fieldInfo = PlaceableRegistry.GetFields(main);
 
         var fields = new FieldList();
         fields.SetHiddenFields(fieldInfo.GetDynamicallyHiddenFields);

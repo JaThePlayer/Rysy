@@ -242,6 +242,8 @@ public sealed partial class Settings : IHasJsonCtx<Settings>, ISignalEmitter, IS
     public bool MouseWrapping { get; set; } = false;
 
     public float TouchpadPanSpeed { get; set; } = 100f;
+    
+    public string DefaultTool { get; set; } = "selection";
 
     public bool PositionInProperties { get; set; } = false;
 

@@ -7,6 +7,7 @@ using Rysy.Components;
 using Rysy.Gui;
 using Rysy.Helpers;
 using Rysy.Layers;
+using System.Text.Json;
 
 namespace Rysy.Tools;
 
@@ -36,7 +37,7 @@ public class ScriptTool : Tool, ISignalListener<ScriptReloaded> {
         if (material is string str) {
             return Registry.Scripts.FirstOrDefault(s => s.Name == str);
         }
-
+        
         return null;
     }
 

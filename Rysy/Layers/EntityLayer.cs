@@ -20,8 +20,8 @@ public class EntityLayer : EditorLayer, IPlacementEditorLayer, ISelectionEditorL
     public override SelectionLayer SelectionLayer { get; }
     
     public override Cache<IReadOnlyList<Placement>> Materials => field ??= SelectionLayer switch {
-        SelectionLayer.Entities => EntityRegistry.EntityPlacements,
-        SelectionLayer.Triggers => EntityRegistry.TriggerPlacements,
+        SelectionLayer.Entities => PlaceableRegistry.EntityPlacements,
+        SelectionLayer.Triggers => PlaceableRegistry.TriggerPlacements,
         SelectionLayer.FgDecals => FgDecalPlacements,
         SelectionLayer.BgDecals => BgDecalPlacements,
         _ => throw new NotImplementedException(SelectionLayer.FastToString())
@@ -74,8 +74,8 @@ public class EntityLayer : EditorLayer, IPlacementEditorLayer, ISelectionEditorL
     };
 
     public string? DefaultSid => SelectionLayer switch {
-        SelectionLayer.BgDecals => EntityRegistry.BgDecalSid,
-        SelectionLayer.FgDecals => EntityRegistry.FgDecalSid,
+        SelectionLayer.BgDecals => PlaceableRegistry.BgDecalSid,
+        SelectionLayer.FgDecals => PlaceableRegistry.FgDecalSid,
         SelectionLayer.FgTiles or SelectionLayer.BgTiles => "tiles",
         _ => null,
     };
