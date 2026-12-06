@@ -16,6 +16,8 @@ public class SelectionTool : Tool, ISelectionHotkeyTool {
     public override string Name => "selection";
     
     public override string PersistenceGroup => "placement";
+    
+    public override string? DefaultSwapToHotkey => "D3";
 
     private enum States {
         Idle,

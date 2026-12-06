@@ -42,6 +42,8 @@ public class PlacementTool : Tool, ISelectionHotkeyTool, ISignalListener<Prefabs
 
     public override string PersistenceGroup => "placement";
 
+    public override string? DefaultSwapToHotkey => "D2";
+    
     public override IReadOnlyList<IEditorLayer> ValidLayers =>
         ToolHandler.ComponentRegistry.GetAll<IPlacementEditorLayer>();
 

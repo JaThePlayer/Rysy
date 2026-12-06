@@ -19,6 +19,8 @@ public class ScriptTool : Tool, ISignalListener<ScriptReloaded> {
     public override string Name => "script";
 
     public override string PersistenceGroup => "Scripts";
+    
+    public override string? DefaultSwapToHotkey => "D4";
 
     public override List<EditorLayer> ValidLayers => [CurrentRoomLayer, AllRoomsLayer];
 

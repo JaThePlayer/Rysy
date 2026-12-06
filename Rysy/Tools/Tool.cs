@@ -38,6 +38,8 @@ public abstract class Tool {
 
     public string LocalizedName => Name.TranslateOrHumanize("rysy.tools");
 
+    public virtual string? DefaultSwapToHotkey => null;
+
     /// <summary>
     /// The group used for storing persistence for this tool. Several tools can share the same group, which will make them share the current layer, search, material, etc.
     /// </summary>
