@@ -174,6 +174,10 @@ function utils.startsWith(s, start)
     return s:sub(1, #start) == start
 end
 
+function utils.endsWith(s, suffix)
+    return s:sub(-#suffix) == suffix
+end
+
 function utils.findCharacter(string, character)
     local byte = character:byte(1, 1)
 
