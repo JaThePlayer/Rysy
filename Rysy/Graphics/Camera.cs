@@ -1,4 +1,5 @@
 ﻿using Rysy.Components;
+using Rysy.Gui;
 using Rysy.Signals;
 
 namespace Rysy.Graphics;
@@ -77,7 +78,10 @@ public class Camera : ISignalListener<ViewportChanged> {
     /// </summary>
     /// <param name="position">The position to center on.</param>
     public void CenterOnRealPos(XnaVector2 position) {
-        _pos = (position - new Vector2(Viewport.Width / 2, Viewport.Height / 2) / Scale).Floored();
+        var centerScreen = ImGuiManager.GetCentralNodeBounds().Center.ToVector2();
+        // var centerScreen = new Vector2(Viewport.Width / 2, Viewport.Height / 2);
+        var centerWorld = centerScreen / Scale;
+        _pos = (position - centerWorld).Floored();
 
         RecalculateMatrix();
     }
