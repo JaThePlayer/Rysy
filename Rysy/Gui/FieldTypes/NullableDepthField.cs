@@ -8,7 +8,7 @@ namespace Rysy.Gui.FieldTypes;
 public sealed record NullableDepthField : Field {
     private object? _default;
 
-    public override object GetDefault() => _default!;
+    public override object GetDefault() => _default! ?? "";
 
     public override void SetDefault(object newDefault) => _default = newDefault;
 
