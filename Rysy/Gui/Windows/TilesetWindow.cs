@@ -419,7 +419,7 @@ public sealed class TilesetWindow : Window, ISignalListener<HistoryActionApplied
     private void RenderEntry(TilesetData entry) {
         if (Map is not { } map)
             return;
-        var id = ImGuiManager.PerFrameInterpolator.Utf8($"[{entry.Id.ToImguiEscapedString()}] {entry.GetDisplayName()}");
+        var id = ImGuiManager.PerFrameInterpolator.Utf8($"[{entry.Id}] {entry.GetDisplayName()}");
 
         ImGui.TableNextRow();
 
