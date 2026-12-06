@@ -366,7 +366,7 @@ public class PlacementTool : Tool, ISelectionHotkeyTool, ISignalListener<Prefabs
         }
 
         Layer = decal.Fg ? EditorLayers.BgDecals : EditorLayers.FgDecals;
-        Material = decal.ToPlacement().WithSid(decal.Fg ? EntityRegistry.BgDecalSid : EntityRegistry.FgDecalSid);
+        Material = decal.ToPlacement().WithSid(decal.Fg ? PlaceableRegistry.BgDecalSid : PlaceableRegistry.FgDecalSid);
     }
 
     #region Imgui

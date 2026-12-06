@@ -96,10 +96,10 @@ public static class DependencyChecker {
 
         foreach (var room in map.Rooms) {
             foreach (var item in room.Entities) {
-                HandleItem(item, EntityRegistry.GetAssociatedMods(item));
+                HandleItem(item, PlaceableRegistry.GetAssociatedMods(item));
             }
             foreach (var item in room.Triggers) {
-                HandleItem(item, EntityRegistry.GetAssociatedMods(item));
+                HandleItem(item, PlaceableRegistry.GetAssociatedMods(item));
             }
             foreach (Decal decal in room.BgDecals) {
                 HandleTexture(decal, decal.GetVirtTexture());
@@ -110,7 +110,7 @@ public static class DependencyChecker {
         }
 
         foreach (var style in map.Style.AllStylesRecursive()) {
-            var mods = EntityRegistry.GetAssociatedMods(style);
+            var mods = PlaceableRegistry.GetAssociatedMods(style);
 
             HandleItem(style, mods);
         }

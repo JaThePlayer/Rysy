@@ -8,7 +8,7 @@ public static class GcHelper {
     /// </summary>
     public static void VeryAggressiveGc() {
         for (int i = 0; i < 2; i++) {
-            EntityRegistry.LuaCtx.Lua.GarbageCollector(LuaGC.Collect, 2);
+            PlaceableRegistry.LuaCtx.Lua.GarbageCollector(LuaGC.Collect, 2);
             
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true);
 

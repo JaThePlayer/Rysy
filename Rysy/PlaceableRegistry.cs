@@ -13,16 +13,16 @@ using System.Reflection;
 
 namespace Rysy;
 
-public sealed class RegisteredEntity {
-    public RegisteredEntity(string sid, RegisteredEntityType type) {
+public class RegisteredPlaceable {
+    internal RegisteredPlaceable(string sid, RegisteredPlaceableType type) {
         Sid = sid;
         Type = type;
     }
-    
+
     public string Sid { get; }
 
-    public RegisteredEntityType Type { get; }
-    
+    public RegisteredPlaceableType Type { get; }
+
     public ModMeta? Mod { get; internal set; }
 
     public List<ModMeta> AssociatedMods { get; internal set; } = [];
@@ -30,12 +30,8 @@ public sealed class RegisteredEntity {
     public List<string> AssociatedModNames => field ??= AssociatedMods.Select(m => m.Name).ToList();
 
     public IReadOnlyList<string> Tags => field ??= Placements.SelectMany(p => p.GetTags()).Distinct().ToList();
-    
+
     public Type? CSharpType { get; internal set; }
-    
-    public LonnEntityPlugin? LonnPlugin { get; internal set; }
-    
-    public LonnStylePlugin? LonnStylePlugin { get; internal set; }
 
     public Func<object, FieldList> Fields { get; internal set; } = (_) => new();
 
@@ -48,16 +44,22 @@ public sealed class RegisteredEntity {
     }
 
     public List<Placement> Placements { get; } = [];
-    
+
     internal Dictionary<string, object>? CachedMainPlacementValues { get; set; }
 
-    public static RegisteredEntity UnknownEntity(string sid, RegisteredEntityType type) => new(sid, type) {
-        CSharpType = type == RegisteredEntityType.Trigger ? typeof(Trigger) : typeof(UnknownEntity)
+    public static RegisteredPlaceable UnknownEntity(string sid, RegisteredPlaceableType type) => new(sid, type) {
+        CSharpType = type == RegisteredPlaceableType.Trigger ? typeof(Trigger) : typeof(UnknownEntity)
     };
 }
 
+public sealed class RegisteredLonnPlaceable(string sid, RegisteredPlaceableType type) : RegisteredPlaceable(sid, type) {
+    public LonnEntityPlugin? LonnEntityPlugin { get; internal set; }
+
+    public LonnStylePlugin? LonnStylePlugin { get; internal set; }
+}
+
 [Flags]
-public enum RegisteredEntityType {
+public enum RegisteredPlaceableType {
     Entity = 1,
     Trigger = 2,
     Style = 4,
@@ -65,86 +67,136 @@ public enum RegisteredEntityType {
     Decal = 16,
 }
 
-public static class EntityRegistry {
-    static EntityRegistry() {
+public static class PlaceableRegistry {
+    static PlaceableRegistry() {
         RegisterHardcoded();
     }
 
+    public static Cache<IReadOnlyDictionary<string, RegisteredPlaceable>> Entities
+        => field ??= CacheFromAll(RegisteredEntities, RegisteredLonnEntities);
+
     public static Cache<IReadOnlyList<Placement>> EntityPlacements
-        => field ??= Registered.CreateCache(IReadOnlyList<Placement> (d) => 
-            d.Where(kv => kv.Value.Type == RegisteredEntityType.Entity)
-            .SelectMany(kv => kv.Value.Placements)
-            .ToList());
-    
+        => field ??= CachePlacementsFromAll(RegisteredEntities, RegisteredLonnEntities, RegisteredPlaceableType.Entity);
+
     public static Cache<IReadOnlyList<Placement>> TriggerPlacements
-        => field ??= Registered.CreateCache(IReadOnlyList<Placement> (d) => 
-            d.Where(kv => kv.Value.Type == RegisteredEntityType.Trigger)
-                .SelectMany(kv => kv.Value.Placements)
-                .ToList());
+        => field ??= CachePlacementsFromAll(RegisteredEntities, RegisteredLonnEntities, RegisteredPlaceableType.Trigger);
 
-    private static readonly Lazy<Cache<List<Placement>>> StylegroundPlacementsCache = new(() => RegisteredStyles!.CreateCache(d => d
-        .Where(kv => kv.Value.Type == RegisteredEntityType.Style)
-        .SelectMany(kv => kv.Value.Placements)
-        .ToList()), LazyThreadSafetyMode.ExecutionAndPublication);
+    public static Cache<IReadOnlyDictionary<string, RegisteredPlaceable>> Styles
+        => field ??= CacheFromAll(RegisteredStyles, RegisteredLonnStyles);
 
-    private static readonly Lazy<Cache<List<Placement>>> BgStylegroundPlacementsCache = new(() => StylegroundPlacementsCache.Value.Chain(x => 
-        x.Where(pl => Style.FromPlacement(pl).CanBeInBackground).ToList()), LazyThreadSafetyMode.ExecutionAndPublication);
-    
-    private static readonly Lazy<Cache<List<Placement>>> FgStylegroundPlacementsCache = new(() => StylegroundPlacementsCache.Value.Chain(x => 
-        x.Where(pl => Style.FromPlacement(pl).CanBeInForeground).ToList()), LazyThreadSafetyMode.ExecutionAndPublication);
-    
-    public static IEnumerable<Placement> StylegroundPlacements => StylegroundPlacementsCache.Value.Value;
+    private static readonly Lazy<Cache<IReadOnlyList<Placement>>> StylegroundPlacementsCache = new(
+        () => CachePlacementsFromAll(RegisteredStyles!, RegisteredLonnStyles!, RegisteredPlaceableType.Style),
+        LazyThreadSafetyMode.ExecutionAndPublication);
+    private static readonly Lazy<Cache<IReadOnlyList<Placement>>> BgStylegroundPlacementsCache = new(
+        () => StylegroundPlacementsCache.Value.Chain(IReadOnlyList<Placement> (x) =>
+            x.Where(pl => Style.FromPlacement(pl).CanBeInBackground).ToList()),
+        LazyThreadSafetyMode.ExecutionAndPublication);
+    private static readonly Lazy<Cache<IReadOnlyList<Placement>>> FgStylegroundPlacementsCache = new(
+        () => StylegroundPlacementsCache.Value.Chain(IReadOnlyList<Placement> (x) =>
+            x.Where(pl => Style.FromPlacement(pl).CanBeInForeground).ToList()),
+        LazyThreadSafetyMode.ExecutionAndPublication);
+
+    public static IReadOnlyList<Placement> StylegroundPlacements => StylegroundPlacementsCache.Value.Value;
     public static IReadOnlyList<Placement> BgStylegroundPlacements => BgStylegroundPlacementsCache.Value.Value;
     public static IReadOnlyList<Placement> FgStylegroundPlacements => FgStylegroundPlacementsCache.Value.Value;
-    
+
     public static IEnumerable<Placement> DecalRegistryPropertyPlacements
         => RegisteredDecalRegistryProperties
-            .Where(kv => kv.Value.Type == RegisteredEntityType.DecalRegistryProperty)
+            .Where(kv => kv.Value.Type == RegisteredPlaceableType.DecalRegistryProperty)
             .SelectMany(kv => kv.Value.Placements);
 
-    public static ListenableDictionary<string, RegisteredEntity> Registered { get; } = new(StringComparer.Ordinal);
-    public static ListenableDictionary<string, RegisteredEntity> RegisteredStyles { get; } = new(StringComparer.Ordinal);
-    
-    public static ListenableDictionary<string, RegisteredEntity> RegisteredDecalRegistryProperties { get; } = new(StringComparer.Ordinal);
-    
+    public static ListenableDictionary<string, RegisteredPlaceable> RegisteredEntities { get; } = new(StringComparer.Ordinal);
+    public static ListenableDictionary<string, RegisteredLonnPlaceable> RegisteredLonnEntities { get; } = new(StringComparer.Ordinal);
+
+    public static ListenableDictionary<string, RegisteredPlaceable> RegisteredStyles { get; } = new(StringComparer.Ordinal);
+    public static ListenableDictionary<string, RegisteredLonnPlaceable> RegisteredLonnStyles { get; } = new(StringComparer.Ordinal);
+
+    public static ListenableDictionary<string, RegisteredPlaceable> RegisteredDecalRegistryProperties { get; } = new(StringComparer.Ordinal);
+
     public static ListenableDictionary<string, LonnFieldType> RegisteredLonnFieldTypes { get; } = new(StringComparer.Ordinal);
-    
+
     private static readonly ConcurrentDictionary<(ModMeta, string), IDisposable> LuaPluginWatchers = [];
 
-    public static ListenableDictionary<string, RegisteredEntity> GetRegistryFor(RegisteredEntityType type) {
+    // prefer non-lonn definitions over lonn definitions
+    private static Cache<IReadOnlyDictionary<string, RegisteredPlaceable>> CacheFromAll(
+        ListenableDictionary<string, RegisteredPlaceable> nonLonn,
+        ListenableDictionary<string, RegisteredLonnPlaceable> lonn)
+        => Cache<IReadOnlyDictionary<string, RegisteredPlaceable>>.CombineFrom(
+            nonLonn.CreateCache(d => d.Select(kv => new KeyValuePair<string, RegisteredPlaceable>(kv.Key, kv.Value))),
+            lonn.CreateCache(d => d.Select(kv => new KeyValuePair<string, RegisteredPlaceable>(kv.Key, kv.Value))),
+            IReadOnlyDictionary<string, RegisteredPlaceable> (placements, placementsLonn)
+                => placements.Concat(placementsLonn).DistinctBy(kv => kv.Key).ToDictionary().AsReadOnly());
+
+    private static Cache<IReadOnlyList<Placement>> CachePlacementsFromAll(
+        ListenableDictionary<string, RegisteredPlaceable> nonLonn,
+        ListenableDictionary<string, RegisteredLonnPlaceable> lonn,
+        RegisteredPlaceableType type)
+        => CacheFromAll(nonLonn, lonn).Chain(IReadOnlyList<Placement> (d)
+            => d.Where(kv => kv.Value.Type == type).SelectMany(kv => kv.Value.Placements).ToList());
+
+    private static ListenableDictionary<string, RegisteredPlaceable> GetRegistryFor(RegisteredPlaceableType type) {
         return type switch {
-            RegisteredEntityType.Style => RegisteredStyles,
-            RegisteredEntityType.DecalRegistryProperty => RegisteredDecalRegistryProperties,
-            _ => Registered,
+            RegisteredPlaceableType.Style => RegisteredStyles,
+            RegisteredPlaceableType.DecalRegistryProperty => RegisteredDecalRegistryProperties,
+            _ => RegisteredEntities,
         };
     }
-    
+
+    private static ListenableDictionary<string, RegisteredLonnPlaceable> GetLonnRegistryFor(
+        RegisteredPlaceableType type) {
+        return type switch {
+            RegisteredPlaceableType.Style => RegisteredLonnStyles,
+            RegisteredPlaceableType.DecalRegistryProperty => throw new InvalidOperationException(),
+            _ => RegisteredLonnEntities,
+        };
+    }
+
     internal static LuaCtx LuaCtx { get; private set; }
     public const string FgDecalSid = "fgDecal";
     public const string BgDecalSid = "bgDecal";
 
-    public static RegisteredEntity? GetInfo(string sid, RegisteredEntityType type) => GetRegistryFor(type).TryGetValue(sid, out var ret) ? ret : null;
-
-    public static RegisteredEntity? GetInfo(Entity e) => GetInfo(e.Name,
-        e is Trigger ? RegisteredEntityType.Trigger : RegisteredEntityType.Entity);
-    
-    private static RegisteredEntity GetOrCreateInfo(string sid, RegisteredEntityType expectedType) {
-        var reg = GetRegistryFor(expectedType);
-        if (reg.TryGetValue(sid, out var existing))
-            return existing;
-
-        var newEntity = new RegisteredEntity(sid, expectedType);
-        reg[sid] = newEntity;
-
-        return newEntity;
-    }
-    
-    public static Placement? GetMainPlacement(string sid, RegisteredEntityType type) {
-        return GetInfo(sid, type)?.MainPlacement;
+    public static RegisteredPlaceable? GetInfo(string sid, RegisteredPlaceableType type, bool? lonn) {
+        return lonn switch {
+            false => GetRegistryFor(type).TryGetValue(sid, out var ret) ? ret : null,
+            true => GetLonnRegistryFor(type).TryGetValue(sid, out var retLonn) ? retLonn : null,
+            // look for non-lonn first
+            null => GetRegistryFor(type).TryGetValue(sid, out var ret2) ? ret2
+                : (GetLonnRegistryFor(type).TryGetValue(sid, out var retLonn2) ? retLonn2 : null)
+        };
     }
 
-    public static IReadOnlyDictionary<string, object> GetMainPlacementValues(string sid, RegisteredEntityType type) {
-        var info = GetInfo(sid, type);
+    public static RegisteredPlaceable? GetInfo(Entity e) => GetInfo(e.Name,
+        e is Trigger ? RegisteredPlaceableType.Trigger : RegisteredPlaceableType.Entity,
+        e is IHasLonnPlugin);
+
+    private static RegisteredPlaceable GetOrCreateInfo(string sid, RegisteredPlaceableType expectedType, bool lonn) {
+        if (lonn) {
+            var reg = GetLonnRegistryFor(expectedType);
+            if (reg.TryGetValue(sid, out var existing))
+                return existing;
+
+            var newEntity = new RegisteredLonnPlaceable(sid, expectedType);
+            reg[sid] = newEntity;
+
+            return newEntity;
+        } else {
+            var reg = GetRegistryFor(expectedType);
+            if (reg.TryGetValue(sid, out var existing))
+                return existing;
+
+            var newEntity = new RegisteredPlaceable(sid, expectedType);
+            reg[sid] = newEntity;
+
+            return newEntity;
+        }
+    }
+
+    public static Placement? GetMainPlacement(string sid, RegisteredPlaceableType type) {
+        return GetInfo(sid, type, null)?.MainPlacement;
+    }
+
+    public static IReadOnlyDictionary<string, object> GetMainPlacementValues(string sid, RegisteredPlaceableType type) {
+        var info = GetInfo(sid, type, null);
         if (info is null)
             return new Dictionary<string, object>();
 
@@ -160,36 +212,35 @@ public static class EntityRegistry {
     }
 
     public static FieldList GetFields(Entity entity) {
-        var type = entity is Trigger ? RegisteredEntityType.Trigger : RegisteredEntityType.Entity;
-        var info = GetInfo(entity.Name, type);
+        var type = entity is Trigger ? RegisteredPlaceableType.Trigger : RegisteredPlaceableType.Entity;
+        var info = GetInfo(entity.Name, type, null);
         if (info is null)
             return new();
 
         return info.Fields(entity);
     }
-        
 
-    public static FieldList GetFields(string sid, RegisteredEntityType type) {
-        var info = GetInfo(sid, type);
+    public static FieldList GetFields(string sid, RegisteredPlaceableType type) {
+        var info = GetInfo(sid, type, null);
         if (info is null)
             return new();
 
-        var obj = type is RegisteredEntityType.Trigger or RegisteredEntityType.Entity 
-            ? CreateCore(sid, default, 0, new(sid, info.MainPlacement?.ValueOverrides ?? []), Room.DummyRoom, type == RegisteredEntityType.Trigger, false)
+        var obj = type is RegisteredPlaceableType.Trigger or RegisteredPlaceableType.Entity
+            ? CreateCore(sid, default, 0, new(sid, info.MainPlacement?.ValueOverrides ?? []), Room.DummyRoom, type == RegisteredPlaceableType.Trigger, false)
             : null;
 
         return info.Fields(obj!);
     }
 
-    public static Type? GetTypeForSid(string sid, RegisteredEntityType type) {
-        return GetInfo(sid, type)?.CSharpType;
+    public static Type? GetTypeForSid(string sid, RegisteredPlaceableType type) {
+        return GetInfo(sid, type, null)?.CSharpType;
     }
 
-    public static ModMeta? GetDefiningMod(string sid, RegisteredEntityType type) {
-        return GetInfo(sid, type)?.Mod;
+    public static ModMeta? GetDefiningMod(string sid, RegisteredPlaceableType type) {
+        return GetInfo(sid, type, null)?.Mod;
     }
 
-    public static List<string> GetAssociatedMods(Entity entity) {
+    public static IReadOnlyList<string> GetAssociatedMods(Entity entity) {
         List<string>? ret;
         try {
             ret = entity.AssociatedMods;
@@ -198,9 +249,9 @@ public static class EntityRegistry {
                 Logger.Write("EntityRegistry", LogLevel.Error, $"Erroring AssociatedMods for {entity.Name} {entity.Pack().Attributes.ToJson()}: {e}");
             ret = null;
         }
-        
+
         return ret ?? GetInfo(entity)?.AssociatedModNames
-                   ?? [DependencyChecker.UnknownModName];
+            ?? [DependencyChecker.UnknownModName];
     }
 
     public static IReadOnlyList<string> GetAssociatedMods(Style style) {
@@ -212,18 +263,21 @@ public static class EntityRegistry {
                 Logger.Write("EntityRegistry", LogLevel.Error, $"Erroring AssociatedMods for {style.Name} {style.Pack().Attributes.ToJson()}: {e}");
             ret = null;
         }
-        
-        return ret ?? GetInfo(style.Name, RegisteredEntityType.Style)?.AssociatedModNames
-                   ?? [DependencyChecker.UnknownModName];
+
+        return ret ?? GetInfo(style.Name, RegisteredPlaceableType.Style, style is IHasLonnPlugin)?.AssociatedModNames
+            ?? [DependencyChecker.UnknownModName];
     }
 
     public static async ValueTask RegisterAsync(bool loadLuaPlugins = true, bool loadCSharpPlugins = true, SimpleLoadTask? task = null) {
         LuaCtx = LuaCtx.CreateNew();
         LuaPluginWatchers.DisposeAllAndClear();
-        Registered.Clear();
+        RegisteredEntities.Clear();
+        RegisteredLonnEntities.Clear();
         RegisteredStyles.Clear();
+        RegisteredLonnStyles.Clear();
         RegisteredDecalRegistryProperties.Clear();
-        
+        RegisteredLonnFieldTypes.Clear();
+
         RegisterHardcoded();
 
         const string baseText = "Registering entities:";
@@ -243,24 +297,26 @@ public static class EntityRegistry {
         if (oldAsm is { }) {
             foreach (var (t, rt) in GetEntityTypesFromAsm(oldAsm)) {
                 foreach (var sid in GetSiDsForType(t)) {
-                    var info = GetInfo(sid, rt);
+                    var info = GetInfo(sid, rt, t.IsAssignableTo(typeof(IHasLonnPlugin)));
                     if (info is null)
                         continue;
-                    
+
                     if (info.CSharpType != t) {
                         continue;
                     }
-                    
-                    if (info.LonnPlugin is not {} && info.LonnStylePlugin is not {})
+
+                    if (info is not RegisteredLonnPlaceable infoLonn)
                         GetRegistryFor(info.Type).Remove(sid);
+                    else if (infoLonn.LonnEntityPlugin is not { } && infoLonn.LonnStylePlugin is not { })
+                        GetLonnRegistryFor(info.Type).Remove(sid);
                     else {
                         // If the entity has a lonn plugin, we shouldn't unregister the entire entity
                         // just because the c# plugin is getting removed
-                        info.CSharpType = info.Type switch {
-                            RegisteredEntityType.Entity => typeof(LonnEntity),
-                            RegisteredEntityType.Trigger => typeof(LonnTrigger),
-                            RegisteredEntityType.Style => typeof(LuaStyle),
-                            RegisteredEntityType.DecalRegistryProperty => typeof(DecalRegistryProperty),
+                        infoLonn.CSharpType = infoLonn.Type switch {
+                            RegisteredPlaceableType.Entity => typeof(LonnEntity),
+                            RegisteredPlaceableType.Trigger => typeof(LonnTrigger),
+                            RegisteredPlaceableType.Style => typeof(LonnStyle),
+                            RegisteredPlaceableType.DecalRegistryProperty => typeof(DecalRegistryProperty),
                             _ => throw new ArgumentOutOfRangeException(nameof(info.Type))
                         };
                     }
@@ -284,7 +340,7 @@ public static class EntityRegistry {
     private static void LoadPluginsFromMod(ModMeta mod, bool loadLuaPlugins, bool loadCSharpPlugins, SimpleLoadTask? task) {
         if (!loadLuaPlugins)
             return;
-        
+
         foreach (var pluginPath in mod.Filesystem.FindFilesInDirectoryRecursive("Loenn", "lua").ToListIfNotList()) {
             if (pluginPath.StartsWith("Loenn/entities", StringComparison.Ordinal)) {
                 task?.SetMessage(2, pluginPath);
@@ -316,21 +372,21 @@ public static class EntityRegistry {
 
         LuaPluginWatchers.SetAndDisposeOld((mod, pluginPath), watcher);
     }
-    
+
     private static void RegisterFieldFromLua(string lua, string chunkName, ModMeta? mod = null) {
         try {
             LuaCtx.Lua.SetCurrentModName(mod);
             LuaCtx.Lua.PCallStringThrowIfError(lua, chunkName, results: 1);
 
             var field = new LonnFieldType(LuaCtx);
-            
+
             RegisteredLonnFieldTypes[field.Name] = field;
         } catch (Exception ex) {
             Logger.Write("EntityRegistry.Lua", LogLevel.Error, $"Failed to register lua field {chunkName} [{mod?.DisplayName}]: {ex}");
             return;
         }
     }
-    
+
     internal static void LoadLuaEffectPlugin(ModMeta mod, string pluginPath) {
         mod.Filesystem.TryWatchAndOpen(pluginPath, stream => {
             var plugin = stream.ReadAllText();
@@ -339,7 +395,7 @@ public static class EntityRegistry {
                 RegisterStyleFromLua(plugin, GetChunkName(mod, pluginPath), mod);
             });
         }, out var watcher);
-        
+
         LuaPluginWatchers.SetAndDisposeOld((mod, pluginPath), watcher);
     }
 
@@ -350,13 +406,13 @@ public static class EntityRegistry {
             var plugins = LonnStylePlugin.FromCtx(LuaCtx);
 
             foreach (var plugin in plugins) {
-                var info = GetOrCreateInfo(plugin.Name, RegisteredEntityType.Style);
-                
+                var info = (RegisteredLonnPlaceable) GetOrCreateInfo(plugin.Name, RegisteredPlaceableType.Style, true);
+
                 if (!HandleAssociatedMods(info, [], mod)) {
                     continue;
                 }
-                
-                info.CSharpType = typeof(LuaStyle);
+
+                info.CSharpType = typeof(LonnStyle);
                 info.LonnStylePlugin = plugin;
                 info.Mod = mod;
                 if (plugin.FieldList is { })
@@ -364,15 +420,15 @@ public static class EntityRegistry {
                 if (plugin.Placements.FirstOrDefault() is { } firstPlacement) {
                     info.MainPlacement = firstPlacement;
                 }
-                
+
                 foreach (var pl in plugin.Placements) {
                     pl.Sid ??= plugin.Name;
-                    pl.RegisteredEntityType = RegisteredEntityType.Style;
+                    pl.RegisteredPlaceableType = RegisteredPlaceableType.Style;
 
                     info.Placements.Add(pl);
                 }
 
-                Registered[info.Sid] = info;
+                RegisterStyle(info);
             }
         } catch (Exception ex) {
             Logger.Write("EntityRegistry.Lua", LogLevel.Error, $"Failed to register lua style {chunkName} [{mod?.DisplayName}]: {ex}");
@@ -389,13 +445,13 @@ public static class EntityRegistry {
         lua.SetGlobal("_RYSY_OnHotReload_type");
 
         callback();
-            
+
         lua.PushNil();
         lua.SetGlobal("_RYSY_OnHotReload_name");
         lua.PushNil();
         lua.SetGlobal("_RYSY_OnHotReload_type");
     }
-    
+
     internal static void LoadLuaPluginFromModFile(ModMeta mod, string pluginPath, bool trigger) {
         mod.Filesystem.TryWatchAndOpen(pluginPath, stream => {
             var plugin = stream.ReadAllText();
@@ -408,17 +464,32 @@ public static class EntityRegistry {
         LuaPluginWatchers.SetAndDisposeOld((mod, pluginPath), watcher);
     }
 
-    private static void Register(RegisteredEntity e) {
-        lock (Registered)
-            Registered[e.Sid] = e;
+    private static void RegisterEntity(RegisteredPlaceable e) {
+        if (e is RegisteredLonnPlaceable eLonn) {
+            lock (RegisteredLonnEntities)
+                RegisteredLonnEntities[e.Sid] = eLonn;
+        } else {
+            lock (RegisteredEntities)
+                RegisteredEntities[e.Sid] = e;
+        }
+    }
+
+    private static void RegisterStyle(RegisteredPlaceable e) {
+        if (e is RegisteredLonnPlaceable eLonn) {
+            lock (RegisteredLonnStyles)
+                RegisteredLonnStyles[e.Sid] = eLonn;
+        } else {
+            lock (RegisteredStyles)
+                RegisteredStyles[e.Sid] = e;
+        }
     }
 
     private static void RegisterHardcoded() {
         var decalFields = Decal.GetFields();
-        Register(CreateDecalInfo(FgDecalSid));
-        Register(CreateDecalInfo(BgDecalSid));
+        RegisterEntity(CreateDecalInfo(FgDecalSid));
+        RegisterEntity(CreateDecalInfo(BgDecalSid));
 
-        RegisteredEntity CreateDecalInfo(string sid) => new(sid, RegisteredEntityType.Decal) {
+        RegisteredPlaceable CreateDecalInfo(string sid) => new(sid, RegisteredPlaceableType.Decal) {
             CSharpType = typeof(Decal),
             Fields = _ => decalFields,
         };
@@ -438,18 +509,17 @@ public static class EntityRegistry {
 
             foreach (var pl in plugins) {
                 pl.ParentMod = mod;
-                var info = GetOrCreateInfo(pl.Name, trigger ? RegisteredEntityType.Trigger : RegisteredEntityType.Entity);
+                var info = (RegisteredLonnPlaceable) GetOrCreateInfo(pl.Name, trigger ? RegisteredPlaceableType.Trigger : RegisteredPlaceableType.Entity, true);
 
                 if (!HandleAssociatedMods(info, Array.Empty<string>(), mod)) {
                     continue;
                 }
 
-                if (info.CSharpType is not {} prev || prev.IsAssignableTo(typeof(IHasLonnPlugin)))
+                if (info.CSharpType is not { } prev || prev.IsAssignableTo(typeof(IHasLonnPlugin)))
                     info.CSharpType = trigger ? typeof(LonnTrigger) : typeof(LonnEntity);
-                info.LonnPlugin = pl;
-                if (mod is { IsVanilla: false }) { // if (!SIDToDefiningMod.ContainsKey(pl.Name))
+                info.LonnEntityPlugin = pl;
+                if (mod is { IsVanilla: false }) // if (!SIDToDefiningMod.ContainsKey(pl.Name))
                     info.Mod = mod;
-                }
 
                 RegisterLuaPlacements(info, trigger, pl.Placements);
 
@@ -457,7 +527,7 @@ public static class EntityRegistry {
                     info.Fields = fields;
                 }
 
-                Register(info);
+                RegisterEntity(info);
 
                 if (RysyEngine.Scene is EditorScene editor) {
                     editor.ClearMapRenderCache();
@@ -469,7 +539,7 @@ public static class EntityRegistry {
         }
     }
 
-    internal static void RegisterLuaPlacements(RegisteredEntity into, bool trigger, List<LonnPlacement> placements) {
+    internal static void RegisterLuaPlacements(RegisteredLonnPlaceable into, bool trigger, List<LonnPlacement> placements) {
         var placementsRegistry = trigger ? TriggerPlacements : EntityPlacements;
 
         lock (placementsRegistry) {
@@ -478,70 +548,75 @@ public static class EntityRegistry {
             foreach (var placement in into.Placements.Where(p => p.FromLonn).ToList()) {
                 into.Placements.Remove(placement);
             }
-            
+
             foreach (var lonnPlacement in placements) {
                 var csPlacement = new Placement(lonnPlacement.Name) {
                     ValueOverrides = lonnPlacement.Data,
                     Sid = into.Sid,
                     PlacementHandler = trigger ? EntityPlacementHandler.Trigger : EntityPlacementHandler.Entity,
-                    RegisteredEntityType = trigger ? RegisteredEntityType.Trigger : RegisteredEntityType.Entity,
+                    RegisteredPlaceableType = trigger ? RegisteredPlaceableType.Trigger : RegisteredPlaceableType.Entity,
                     AlternativeNames = lonnPlacement.AlternativeNames,
                     FromLonn = true,
                     Group = lonnPlacement.Group
                 };
 
                 into.MainPlacement ??= csPlacement;
-                
+
                 if (lonnPlacement.AssociatedMods is { } associatedMods)
                     csPlacement = csPlacement.WithAssociatedMods(associatedMods);
-                
+
                 into.Placements.Add(csPlacement);
             }
         }
     }
 
-    private static IEnumerable<(Type, RegisteredEntityType)> GetEntityTypesFromAsm(Assembly asm)
+    private static IEnumerable<(Type, RegisteredPlaceableType)> GetEntityTypesFromAsm(Assembly asm)
         => asm.GetTypes()
-            .Where(t => !t.IsAbstract 
-                        && (t.IsSubclassOf(typeof(Entity)) || t.IsSubclassOf(typeof(Style)) || t.IsSubclassOf(typeof(DecalRegistryProperty))) && t != typeof(UnknownEntity) && t != typeof(Trigger))
+            .Where(t => !t.IsAbstract
+                && (t.IsSubclassOf(typeof(Entity))
+                    || t.IsSubclassOf(typeof(Style))
+                    || t.IsSubclassOf(typeof(DecalRegistryProperty)))
+                && t != typeof(UnknownEntity)
+                && t != typeof(Trigger))
             .Select(t => (t, CSharpToRegisteredType(t)));
 
     private static List<string> GetSiDsForType(Type type)
         => type.GetCustomAttributes<CustomEntityAttribute>().Select(attr => attr.Name).ToList();
-    
-    private static bool HandleAssociatedMods(RegisteredEntity into, string[] associated, ModMeta? mod) {
+
+    private static bool HandleAssociatedMods(RegisteredPlaceable into, string[] associated, ModMeta? mod) {
         if (associated.Length == 0 && mod is { }) {
             if (mod.IsVanilla) {
                 into.AssociatedMods = [];
                 return true;
             }
 
-            associated = [ mod.Name ];
+            associated = [mod.Name];
         }
 
         var sid = into.Sid;
-        
+
         var missingAssociatedMods = associated.Where(s => ModRegistry.GetModByName(s) is null).ToList();
         if (missingAssociatedMods.Count > 0) {
             Logger.Write("EntityRegistry", LogLevel.Info, $"Not loading entity {sid}, as the following associated mods are not loaded: {string.Join(',', missingAssociatedMods)}");
             return false;
         }
 
-        if (mod is { IsVanilla: true } 
-        && associated.FirstOrDefault(x => ModRegistry.GetModByName(x) is { IsVanilla: false, PluginAssembly: { } }) is { } associatedModWithRysyPlugins) {
+        string? associatedModWithRysyPlugins = associated.FirstOrDefault(x => ModRegistry.GetModByName(x) is { IsVanilla: false, PluginAssembly: { } });
+        if (mod is { IsVanilla: true } && associatedModWithRysyPlugins is { }) {
             Logger.Write("EntityRegistry", LogLevel.Info, $"Not loading entity {sid} from Rysy, as {associatedModWithRysyPlugins} contains Rysy plugins already.");
             return false;
         }
-        
+
         into.AssociatedMods = associated.Select(s => ModRegistry.GetModByName(s)!).ToList();
 
         return true;
     }
 
-    private static void RegisterType([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type t, RegisteredEntityType rt, CustomEntityAttribute attr, ModMeta? mod = null) {
+    private static void RegisterType([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type t,
+        RegisteredPlaceableType rt, CustomEntityAttribute attr, ModMeta? mod = null) {
         var sid = attr.Name;
 
-        var info = GetOrCreateInfo(sid, rt);
+        var info = GetOrCreateInfo(sid, rt, t.IsAssignableTo(typeof(IHasLonnPlugin)));
         info.CSharpType = t;
 
         if (!HandleAssociatedMods(info, attr.AssociatedMods, mod))
@@ -551,10 +626,10 @@ public static class EntityRegistry {
             info.Mod = mod;
         }
 
-        var getPlacementsForSidMethod = t.GetMethod("GetPlacements", BindingFlags.Public | BindingFlags.Static, [ typeof(string) ]);
+        var getPlacementsForSidMethod = t.GetMethod("GetPlacements", BindingFlags.Public | BindingFlags.Static, [typeof(string)]);
         try {
             if (getPlacementsForSidMethod is { }) {
-                var placements = (IEnumerable<Placement>?) getPlacementsForSidMethod.Invoke(null, [ sid ]);
+                var placements = (IEnumerable<Placement>?) getPlacementsForSidMethod.Invoke(null, [sid]);
 
                 if (placements is { })
                     AddPlacements(t, [sid], placements);
@@ -569,7 +644,8 @@ public static class EntityRegistry {
             info.Fields = _ => dele();
         }
 
-        var getFieldsForSidMethod = t.GetMethod("GetFields", BindingFlags.Public | BindingFlags.Static, [ typeof(string) ]);
+        var getFieldsForSidMethod =
+            t.GetMethod("GetFields", BindingFlags.Public | BindingFlags.Static, [typeof(string)]);
         if (getFieldsForSidMethod is { }) {
             var dele = getFieldsForSidMethod.CreateDelegate<Func<string, FieldList>>();
             info.Fields = _ => dele(sid);
@@ -579,13 +655,14 @@ public static class EntityRegistry {
     private static void RegisterFrom(Assembly asm, ModMeta? mod = null) {
         foreach (var (t, rt) in GetEntityTypesFromAsm(asm)) {
             var attrs = t.GetCustomAttributes<CustomEntityAttribute>()
-                .Where(attr => HandleAssociatedMods(GetOrCreateInfo(attr.Name, rt), attr.AssociatedMods, mod))
+                .Where(attr => HandleAssociatedMods(GetOrCreateInfo(attr.Name, rt, t.IsAssignableTo(typeof(IHasLonnPlugin))), attr.AssociatedMods, mod))
                 .ToList();
-            
+
             if (attrs.Count == 0)
                 continue;
 
-            var getPlacementsMethod = t.GetMethod("GetPlacements", BindingFlags.Public | BindingFlags.Static, Type.EmptyTypes);
+            var getPlacementsMethod =
+                t.GetMethod("GetPlacements", BindingFlags.Public | BindingFlags.Static, Type.EmptyTypes);
             try {
                 if (getPlacementsMethod is { }) {
                     var placements = (IEnumerable<Placement>?) getPlacementsMethod.Invoke(null, null);
@@ -603,11 +680,11 @@ public static class EntityRegistry {
         }
     }
 
-    private static RegisteredEntityType CSharpToRegisteredType(Type t) =>
-        t.IsSubclassOf(typeof(Style)) ? RegisteredEntityType.Style :
-        t.IsSubclassOf(typeof(Trigger)) ? RegisteredEntityType.Trigger :
-        t.IsSubclassOf(typeof(DecalRegistryProperty)) ? RegisteredEntityType.DecalRegistryProperty :
-        RegisteredEntityType.Entity;
+    private static RegisteredPlaceableType CSharpToRegisteredType(Type t) =>
+        t.IsSubclassOf(typeof(Style)) ? RegisteredPlaceableType.Style :
+        t.IsSubclassOf(typeof(Trigger)) ? RegisteredPlaceableType.Trigger :
+        t.IsSubclassOf(typeof(DecalRegistryProperty)) ? RegisteredPlaceableType.DecalRegistryProperty :
+        RegisteredPlaceableType.Entity;
 
     private static void AddPlacements(Type? t, List<string> sids, IEnumerable<Placement> placements) {
         if (t is null)
@@ -616,14 +693,14 @@ public static class EntityRegistry {
         var rt = CSharpToRegisteredType(t);
 
         var plcementList = placements.ToListIfNotList();
-        
-        
+
+
         foreach (var placement in plcementList) {
-            placement.Sid ??= sids.Count == 1 ? sids[0] : throw new Exception($"Entity {t} has multiple {typeof(CustomEntityAttribute)} attributes, but its placement {placement.Name} doesn't have the SID field set");
-            placement.PlacementHandler = rt == RegisteredEntityType.Trigger ? EntityPlacementHandler.Trigger : EntityPlacementHandler.Entity;
-            placement.RegisteredEntityType = rt;
-            
-            var info = GetOrCreateInfo(placement.Sid, rt);
+            placement.Sid ??= sids.FirstOrDefault() ?? throw new Exception($"Entity {t} has multiple {typeof(CustomEntityAttribute)} attributes, but its placement {placement.Name} doesn't have the SID field set");
+            placement.PlacementHandler = rt == RegisteredPlaceableType.Trigger ? EntityPlacementHandler.Trigger : EntityPlacementHandler.Entity;
+            placement.RegisteredPlaceableType = rt;
+
+            var info = GetOrCreateInfo(placement.Sid, rt, t.IsAssignableTo(typeof(IHasLonnPlugin)));
             info.MainPlacement ??= placement;
             info.Placements.Add(placement);
         }
@@ -672,7 +749,7 @@ public static class EntityRegistry {
     }
 
     public static Entity CreateFromMainPlacement(string sid, Vector2 pos, Room room, Dictionary<string, object>? overrides = null, bool isTrigger = false) {
-        var main = GetMainPlacement(sid, isTrigger ? RegisteredEntityType.Trigger : RegisteredEntityType.Entity);
+        var main = GetMainPlacement(sid, isTrigger ? RegisteredPlaceableType.Trigger : RegisteredPlaceableType.Entity);
 
         if (main is { }) {
             var entity = Create(main, pos, room, true, main.IsTrigger());
@@ -685,23 +762,21 @@ public static class EntityRegistry {
             return entity;
         }
 
-        return CreateCore(sid, pos, null, new(sid, overrides ?? new()), room, isTrigger, 
-            fromBinary: false);
+        return CreateCore(sid, pos, null, new(sid, overrides ?? new()), room, isTrigger, fromBinary: false);
     }
 
-    private static Entity CreateCore(string sid, Vector2 pos, int? id, EntityData entityData, Room room, bool trigger,
-        bool fromBinary) {
+    private static Entity CreateCore(string sid, Vector2 pos, int? id, EntityData entityData, Room room, bool trigger, bool fromBinary) {
         Entity e;
 
-        var info = GetInfo(sid, trigger ? RegisteredEntityType.Trigger : RegisteredEntityType.Entity);
+        var info = GetInfo(sid, trigger ? RegisteredPlaceableType.Trigger : RegisteredPlaceableType.Entity, null);
         if (info?.CSharpType is null) {
             if (Settings.Instance?.LogMissingEntities ?? false)
                 Logger.Write("EntityRegistry.Create", LogLevel.Warning, $"Unknown entity: {sid}");
-            info = RegisteredEntity.UnknownEntity(sid, trigger ? RegisteredEntityType.Trigger : RegisteredEntityType.Entity);
+            info = RegisteredPlaceable.UnknownEntity(sid, trigger ? RegisteredPlaceableType.Trigger : RegisteredPlaceableType.Entity);
             if (info.CSharpType is null)
                 throw new UnreachableException($"{nameof(UnknownEntity)} returned null CSharpType");
         }
-        
+
         e = Activator.CreateInstance(info.CSharpType) switch {
             Entity ent => ent,
             var other => throw new InvalidCastException($"Cannot convert {other} to {typeof(Entity)}")
@@ -711,9 +786,9 @@ public static class EntityRegistry {
         e.Id = id ?? room.NextEntityId();
         e.Room = room;
 
-        if (e is IHasLonnPlugin hasLonnPlugin) {
-            info.LonnPlugin ??= LonnEntityPlugin.Default(LuaCtx, sid);
-            hasLonnPlugin.LonnPluginRef = Registered.GetReference(sid);
+        if (info is RegisteredLonnPlaceable lonnInfo && e is IHasLonnPlugin hasLonnPlugin) {
+            lonnInfo.LonnEntityPlugin ??= LonnEntityPlugin.Default(LuaCtx, sid);
+            hasLonnPlugin.LonnPluginRef = RegisteredLonnEntities.GetReference(sid);
         }
 
         e.Pos = pos;
@@ -733,7 +808,7 @@ public static class EntityRegistry {
 
             d.OnCreated();
         }
-        
+
         if (entityData.Attr(Entity.EditorGroupEntityDataKey, "") is not { } gr || gr.IsNullOrWhitespace()) {
             if (fromBinary) {
                 e.EntityData[Entity.EditorGroupEntityDataKey] = EditorGroup.Default.Name;
@@ -743,10 +818,8 @@ public static class EntityRegistry {
                 }
             }
         }
-        
-        e.OnChanged(new EntityDataChangeCtx { 
-            AllChanged = true,
-        });
+
+        e.OnChanged(new EntityDataChangeCtx { AllChanged = true });
         entityData.OnChanged += e.OnChanged;
 
         return e;

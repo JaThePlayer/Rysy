@@ -37,7 +37,7 @@ public class LuaReplWindow() : Window("rysy.luaRepl".Translate(), new GuiSize(12
 
     private void Run() {
         if (_lua is null) {
-            var mainLua = EntityRegistry.LuaCtx.Lua;
+            var mainLua = PlaceableRegistry.LuaCtx.Lua;
 
             _lua = mainLua.NewThread();
         }

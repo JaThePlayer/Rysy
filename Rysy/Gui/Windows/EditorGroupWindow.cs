@@ -129,7 +129,7 @@ internal sealed class GroupEditWindow : Window {
         _parent = parent;
         _sourceGroup = group;
         _autoAssignString = group is { } ? string.Join(",", group.AutoAssignTo) : "";
-        _autoAssignToField = Fields.List(_autoAssignString, Fields.Sid("", RegisteredEntityType.Entity | RegisteredEntityType.Trigger)).WithMinElements(0);
+        _autoAssignToField = Fields.List(_autoAssignString, Fields.Sid("", RegisteredPlaceableType.Entity | RegisteredPlaceableType.Trigger)).WithMinElements(0);
 
         _autoAssignDecalsString = group is { } ? group.AutoAssignDecalsSavedString : "";
         _autoAssignToDecalField = Fields.List(_autoAssignDecalsString, new DecalRegistryPathField(false, "rysy.editor_group_window.autoAssignToDecalType")).WithSeparator('|');

@@ -27,7 +27,7 @@ public static class DefaultLoadTasks {
     }
     
     public static async Task<LoadTaskResult> LoadEntities(SimpleLoadTask task, bool luaPlugins = true, bool cSharpPlugins = true) {
-        await EntityRegistry.RegisterAsync(luaPlugins, cSharpPlugins, task);
+        await PlaceableRegistry.RegisterAsync(luaPlugins, cSharpPlugins, task);
         
         return LoadTaskResult.Success();
     }

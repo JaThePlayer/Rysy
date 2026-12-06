@@ -61,6 +61,17 @@ public sealed class CacheToken {
         return new(this, generator);
     }
 
+    public static CacheToken Combine(CacheToken a, CacheToken b) {
+        CacheToken combined = new();
+        // todo: ensure this works in all contexts
+        a.OnInvalidate += () => combined.Invalidate();
+        b.OnInvalidate += () => combined.Invalidate();
+        a.OnDispose += () => combined = null!;
+        b.OnDispose += () => combined = null!;
+        
+        return combined;
+    }
+
     ~CacheToken() {
         OnDispose?.Invoke();
     }

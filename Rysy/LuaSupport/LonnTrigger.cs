@@ -5,16 +5,16 @@ using System.Text.Json.Serialization;
 namespace Rysy.LuaSupport;
 
 public sealed class LonnTrigger : Trigger, IHasLonnPlugin {
-    private ListenableDictionaryRef<string, RegisteredEntity> _lonnPluginRef;
+    private ListenableDictionaryRef<string, RegisteredLonnPlaceable> _lonnPluginRef;
     
-    ListenableDictionaryRef<string, RegisteredEntity> IHasLonnPlugin.LonnPluginRef { 
+    ListenableDictionaryRef<string, RegisteredLonnPlaceable> IHasLonnPlugin.LonnPluginRef { 
         get => _lonnPluginRef;
         set => _lonnPluginRef = value;
     }
 
     [JsonIgnore] 
     public LonnEntityPlugin? Plugin => _lonnPluginRef.TryGetValue(out var plugin, out var changed) 
-        ? plugin.LonnPlugin
+        ? plugin.LonnEntityPlugin
         : null;
     
     // NOTE: If changing implementation, make sure logic in Placement.FillCachesNeedingFakeEntity is correct!

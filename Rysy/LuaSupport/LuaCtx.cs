@@ -371,16 +371,16 @@ public class LuaCtx {
 
             switch (type) {
                 case "entity":
-                    EntityRegistry.LoadLuaPluginFromModFile(mod, lib, trigger:  false);
+                    PlaceableRegistry.LoadLuaPluginFromModFile(mod, lib, trigger:  false);
                     break;
                 case "trigger":
-                    EntityRegistry.LoadLuaPluginFromModFile(mod, lib, trigger: true);
+                    PlaceableRegistry.LoadLuaPluginFromModFile(mod, lib, trigger: true);
                     break;
                 case "style":
-                    EntityRegistry.LoadLuaEffectPlugin(mod, lib);
+                    PlaceableRegistry.LoadLuaEffectPlugin(mod, lib);
                     break;
                 case "field":
-                    EntityRegistry.LoadLuaFieldTypePlugin(mod, lib);
+                    PlaceableRegistry.LoadLuaFieldTypePlugin(mod, lib);
                     break;
             }
             
@@ -578,12 +578,12 @@ public class LuaCtx {
             var placement = new LonnPlacement(lua, 2);
             var trigger = false;
 
-            if (EntityRegistry.GetTypeForSid(sid, RegisteredEntityType.Entity) is { } t) {
+            if (PlaceableRegistry.GetTypeForSid(sid, RegisteredPlaceableType.Entity) is { } t) {
                 trigger = t.IsSubclassOf(typeof(Trigger));
             }
 
-            if (EntityRegistry.GetInfo(sid, RegisteredEntityType.Entity) is {} info)
-                EntityRegistry.RegisterLuaPlacements(info, trigger, [placement]);
+            if (PlaceableRegistry.GetInfo(sid, RegisteredPlaceableType.Entity, true) is RegisteredLonnPlaceable info)
+                PlaceableRegistry.RegisterLuaPlacements(info, trigger, [placement]);
 
             return 0;
         });
@@ -682,7 +682,7 @@ public class LuaCtx {
 
         lua.Register("_RYSY_ENTITIES_getAllRegisteredNames", static s => {
             var lua = Lua.FromIntPtr(s);
-            var entities = EntityRegistry.Registered;
+            var entities = PlaceableRegistry.Entities.Value;
 
             lua.CreateTable(entities.Count, 0);
             var tablePos = lua.GetTop();
