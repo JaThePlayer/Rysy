@@ -39,6 +39,7 @@ public abstract class Tool {
 
     public string LocalizedName => Name.TranslateOrHumanize("rysy.tools");
 
+    public virtual string? DefaultSwapToHotkey => null;
     public virtual Searchable Searchable => new(LocalizedName);
 
     /// <summary>

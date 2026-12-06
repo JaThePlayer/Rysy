@@ -40,6 +40,8 @@ public class TileTool : Tool, ISignalListener<MapSwapped> {
     public override string Name => "tile";
     
     public override string PersistenceGroup => "TileTool";
+    
+    public override string? DefaultSwapToHotkey => "D1";
 
     public override void Init() {
         base.Init();
