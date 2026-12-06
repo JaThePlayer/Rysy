@@ -70,6 +70,19 @@ public static class MiscExtensions {
             new(s, gridWidth, offset);
     }
 
+    extension(TimeSpan s)
+    {
+        private IEnumerable<string> DurationStringParts() {
+            if (s.TotalDays >= 1) yield return $"{s.TotalDays.Floor()}d";
+            if (s.TotalMinutes >= 1) yield return $"{s.Minutes}m";
+            if (s.TotalHours >= 1) yield return $"{s.Hours}h";
+            yield return $"{s.Seconds}s";
+        }
+
+        public string ToDurationString() => string.Join(' ', s.DurationStringParts());
+        public string ToDurationAgoString() => "rysy.duration_ago".TranslateFormatted(s.ToDurationString());
+    }
+
 
     public static void DisposeIfDisposable(this object x) {
         if (x is IDisposable d)
