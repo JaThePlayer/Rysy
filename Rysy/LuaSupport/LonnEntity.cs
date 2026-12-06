@@ -264,6 +264,18 @@ public class LonnEntity : Entity, IHasLonnPlugin {
         }
     }
 
+    public override int InitialNodeCount
+    {
+        get {
+            try {
+                return Plugin?.NodeInitialCount?.Invoke(Room, this) ?? base.InitialNodeCount;
+            } catch (Exception ex) {
+                Logger.Error(ex, $"Failed to get nodeInitialCount for: {ToJson()}");
+                return base.InitialNodeCount;
+            }
+        }
+    }
+
     public override Point MinimumSize {
         get {
             try {

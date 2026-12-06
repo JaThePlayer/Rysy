@@ -129,7 +129,7 @@ public class PlacementTool : Tool, ISelectionHotkeyTool, ISignalListener<Prefabs
                 _anchorPos = null;
                 ResetDragState();
                 if (placement is EntitySelectionHandler entityHandler) {
-                    entityHandler.Entity.EntityData.ReplaceNodes(place.Nodes ?? Enumerable.Range(0, entityHandler.Entity.NodeLimits.Start.Value).Select(_ => new Vector2()));
+                    entityHandler.Entity.EntityData.ReplaceNodes(place.Nodes ?? Enumerable.Range(0, entityHandler.Entity.InitialNodeCount).Select(_ => new Vector2()));
                     entityHandler.Entity.InitializeNodePositions();
                 }
             }

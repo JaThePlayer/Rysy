@@ -21,7 +21,29 @@ public sealed class LonnTrigger : Trigger, IHasLonnPlugin {
     public override List<string>? AssociatedMods
         => Plugin?.GetAssociatedMods?.Invoke(this) ?? base.AssociatedMods;
 
-    public override Range NodeLimits => Plugin?.GetNodeLimits(Room, this) ?? base.NodeLimits;
+    public override Range NodeLimits
+    {
+        get {
+            try {
+                return Plugin?.GetNodeLimits(Room, this) ?? base.NodeLimits;
+            } catch (Exception ex) {
+                Logger.Error(ex, $"Failed to get nodeLimits for: {ToJson()}");
+                return base.NodeLimits;
+            }
+        }
+    }
+
+    public override int InitialNodeCount
+    {
+        get {
+            try {
+                return Plugin?.NodeInitialCount?.Invoke(Room, this) ?? base.InitialNodeCount;
+            } catch (Exception ex) {
+                Logger.Error(ex, $"Failed to get nodeInitialCount for: {ToJson()}");
+                return base.InitialNodeCount;
+            }
+        }
+    }
 
     public override Point MinimumSize => Plugin?.GetMinimumSize?.Invoke(Room, this) ?? base.MinimumSize;
 

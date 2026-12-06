@@ -414,6 +414,13 @@ public abstract class Entity : ILuaWrapper, ILuaTableBound, IConvertibleToPlacem
     public virtual Range NodeLimits => 0..0;
 
     /// <summary>
+    /// The amount of nodes created by default when creating a new instance of this entity.
+    /// Defaults to the lower bound of <see cref="NodeLimits"/>.
+    /// </summary>
+    [JsonIgnore]
+    public virtual int InitialNodeCount => NodeLimits.Start.Value;
+
+    /// <summary>
     /// List of additional mod names associated with this entity.
     /// Maps using this entity will require these mods as dependencies.
     /// If the entity allows for respriting, the source mod of custom sprites should be included.

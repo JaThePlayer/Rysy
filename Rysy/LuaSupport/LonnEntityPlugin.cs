@@ -50,6 +50,7 @@ public sealed class LonnEntityPlugin {
     public Func<Entity, string> GetNodeVisibility;
 
     public Func<ILuaWrapper, Entity, Range> GetNodeLimits;
+    public Func<ILuaWrapper, Entity, int>? NodeInitialCount;
     public Func<ILuaWrapper, Entity, Point>? GetMinimumSize;
     public Func<ILuaWrapper, Entity, Point>? GetWarnBelowSize;
     public Func<ILuaWrapper, Entity, Point>? GetMaximumSize;
@@ -266,6 +267,12 @@ public sealed class LonnEntityPlugin {
             def: 0..0,
             funcGetter: static (lua, top) => lua.ToRangeNegativeIsFromEnd(top),
             funcResults: 2
+        );
+
+        plugin.NodeInitialCount = NullConstOrGetter(plugin, "nodeInitialCount"u8,
+            def: null,
+            funcGetter: static (lua, top) => (int) lua.ToInteger(top),
+            funcResults: 1
         );
 
         plugin.GetMinimumSize = NullConstOrGetter(plugin, "minimumSize"u8,

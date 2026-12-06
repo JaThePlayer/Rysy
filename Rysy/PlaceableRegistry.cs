@@ -726,10 +726,10 @@ public static class PlaceableRegistry {
 
         from.Finalizer?.Invoke(entity);
 
-        var minimumNodes = entity.NodeLimits.Start.Value;
-        if (minimumNodes > 0 && entity.Nodes is { Count: 0 }) {
+        var initialNodes = entity.InitialNodeCount;
+        if (initialNodes > 0 && entity.Nodes is { Count: 0 }) {
             var nodes = entity.EntityData.Nodes;
-            for (int i = 0; i < minimumNodes; i++) {
+            for (int i = 0; i < initialNodes; i++) {
                 nodes.Add(new(0, 0));
             }
 
