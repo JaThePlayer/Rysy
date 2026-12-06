@@ -4,6 +4,7 @@ using Rysy.Helpers;
 using Rysy.Mods;
 using Rysy.Platforms;
 using Rysy.Scenes;
+using Rysy.Tools;
 
 namespace Rysy.Gui.Windows;
 public sealed class SettingsWindow : Window {
@@ -136,6 +137,20 @@ public sealed class SettingsWindow : Window {
         if (ImGuiManager.TranslatedInputFloat("rysy.settings.general.touchpadPanSpeed", ref panSpeed, step: 25f, "%g%%")) {
             Settings.Instance.TouchpadPanSpeed = panSpeed.SnapBetween(25f, 300f);
             Settings.Instance.Save();
+        }
+        
+        var toolList = RysyState.Scene.Get<ToolHandler>()?.Tools;
+        if (toolList is { Count: > 0 }) {
+            var defaultTool = toolList.FirstOrDefault(tool => tool.Name == Settings.Instance.DefaultTool,
+                toolList.FirstOrDefault(tool => tool.Name == "selection", toolList[0]));
+                
+            if (ImGuiManager.Combo("rysy.settings.general.defaultTool".Translate(),
+                    ref defaultTool,
+                    toolList,
+                    tool => tool.Searchable)) {
+                Settings.Instance.DefaultTool = defaultTool.Name;
+                Settings.Instance.Save();
+            }
         }
         
         ImGui.SeparatorText("rysy.settings.general.forms".Translate());
