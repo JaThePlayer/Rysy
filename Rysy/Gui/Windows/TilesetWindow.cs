@@ -828,7 +828,7 @@ internal sealed class CreateDefaultXmlWindow(EditorState editorState, TilesetWin
                     break;
             }
 
-            map.Meta = metaCopy;
+            EditorState.History.ApplyNewAction(new MapMetaEditAction(metaCopy));
         }
     }
 }
