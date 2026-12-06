@@ -103,11 +103,19 @@ public sealed class SharedFileWatcher : IDisposable {
 
     private event Action<FileSystemEventArgs>? OnChange;
 
-    private struct FileSystemEventArgsEqualityByName(FileSystemEventArgs args) : IEquatable<FileSystemEventArgsEqualityByName> {
-        public FileSystemEventArgs Args => args;
+    private class FileSystemEventArgsEqualityByName(FileSystemEventArgs args) : IEquatable<FileSystemEventArgsEqualityByName> {
+        public FileSystemEventArgs Args {get; set;} = args;
 
         public bool Equals(FileSystemEventArgsEqualityByName other) {
-            return Args.Name == other.Args.Name;
+            if (Args.Name != other.Args.Name)
+                return false;
+            
+            // Merge deletion with subsequent created/changed events to just a changed event to represent what the operation actually was.
+            // For example, compiling a c# plugin causes a rapid deleted + created + changed operation.
+            if (Args.ChangeType == WatcherChangeTypes.Deleted && other.Args.ChangeType != WatcherChangeTypes.Deleted) {
+                Args = other.Args = new(WatcherChangeTypes.Changed, Args.FullPath, Args.Name);
+            }
+            return true;
         }
 
         public override bool Equals(object? obj)
@@ -116,7 +124,7 @@ public sealed class SharedFileWatcher : IDisposable {
         }
 
         public override int GetHashCode() {
-            return Args.Name?.GetHashCode(StringComparison.Ordinal) ?? 0;
+            return HashCode.Combine(Args.Name?.GetHashCode(StringComparison.Ordinal) ?? 0, 0);
         }
     }
     
