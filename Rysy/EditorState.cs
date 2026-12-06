@@ -56,7 +56,7 @@ public class EditorState : ISignalEmitter {
             field = value;
 
             CurrentRoom = null;
-
+            field?.GroupsChanged();
             this.Emit(new MapSwapped(this, old, value));
             OnMapChanged?.Invoke();
         }
