@@ -56,6 +56,13 @@ public static class ImGuiManager {
 
         RysyState.ImGuiAvailable = true;
     }
+
+    public static Rectangle GetCentralNodeBounds() {
+        ImGuiDockNodePtr node = ImGuiP.DockBuilderGetCentralNode(CentralDockingSpaceId);
+        var pos = node.Pos;
+        var size = node.Size;
+        return new Rectangle((int)pos.X, (int)pos.Y, (int)size.X, (int)size.Y);
+    }
     
     #region Styles
 
