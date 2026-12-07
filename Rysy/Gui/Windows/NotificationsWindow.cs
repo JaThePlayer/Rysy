@@ -65,11 +65,16 @@ public sealed class NotificationsWindow : Window {
             
             ImGui.PushID(i);
             
-            if (ImGui.Button(((char)ImGuiIcons.EyeSlash).ToString())) {
+            if (ImGui.Button(((char)ImGuiIcons.EyeSlash).ToString())
+                     .WithTranslatedTooltip("rysy.notifications.dismiss"))
                 Notifications.RemoveAt(i);
-            }
             ImGui.SameLine();
-            ImGui.TextDisabled(notifInfo.Time.ToShortTimeString());
+
+            var time = notifInfo.Time;
+            ImGui.TextDisabled(time.ToShortTimeString());
+            if (ImGui.IsItemHovered())
+                true.WithTooltip((DateTime.Now - time).ToDurationAgoString());
+
             ImGui.SameLine();
 
             var color = notif.Level.ToColorNumVec();
