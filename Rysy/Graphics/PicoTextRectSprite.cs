@@ -1,4 +1,5 @@
 ﻿using Hexa.NET.ImGui;
+using Rysy.Gui;
 using Rysy.Selections;
 using Rysy.Shared.Collections;
 
@@ -82,6 +83,7 @@ public record struct PicoTextRectSprite : ISprite {
 
         var safePos = pos;
         safePos.Inflate(-1, -1);
+        
         var topLeft = cam.RealToScreen(
             new Vector2(safePos.Left, safePos.Top)
         ).ToNumerics();
@@ -97,8 +99,32 @@ public record struct PicoTextRectSprite : ISprite {
 
         var lineHeight = ImGui.GetTextLineHeight() * scale;
         var totalHeight = lines.Count * lineHeight;
-
+        
+        bool renderSupplementaryText = !string.IsNullOrEmpty(SupplementaryText) && ImGuiManager.Themes.Current.SupplementaryTextAlpha > 0;
+        float supplementarySizeX = 0;
+        
         var y = topLeft.Y + (screenSize.Y - totalHeight) / 2f;
+
+        if (renderSupplementaryText) {
+            supplementarySizeX = ImGui.CalcTextSizeA(
+                font,
+                fontSize,
+                float.MaxValue,
+                0f,
+                SupplementaryText).X;
+
+            if (supplementarySizeX > screenSize.X)
+                renderSupplementaryText = false;
+            else {
+                // 2 * scale seems to be a good margin for centering the text if need be
+                float supplementaryBottom = y + totalHeight + lineHeight + 2 * scale;
+                if (supplementaryBottom > bottomRight.Y) {
+                    float overflow = supplementaryBottom - bottomRight.Y;
+                    if (y - overflow < topLeft.Y) renderSupplementaryText = false;
+                    else y -= overflow;
+                }
+            }
+        }
         
         drawList.PushClipRect(topLeft + cursorOffset, bottomRight + cursorOffset, true);
 
@@ -155,6 +181,15 @@ public record struct PicoTextRectSprite : ISprite {
                 
             y += lineHeight;
         }
+
+        if (renderSupplementaryText)
+            drawList.AddText(
+                font.Handle,
+                fontSize,
+                new NumVector2(topLeft.X + (screenSize.X - supplementarySizeX) / 2f, y) + cursorOffset,
+                (Color * ImGuiManager.Themes.Current.SupplementaryTextAlpha).PackedValue,
+                SupplementaryText
+                );
 
         drawList.PopClipRect();
     }

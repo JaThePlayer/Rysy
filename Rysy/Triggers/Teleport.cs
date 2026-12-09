@@ -18,4 +18,6 @@ public sealed class Teleport : Trigger, IPlaceable {
     });
 
     public static PlacementList GetPlacements() => new("default");
+
+    public override string SupplementaryText => EntityData.Attr("nextLevel");
 }

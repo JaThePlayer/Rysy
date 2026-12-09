@@ -1,4 +1,6 @@
-﻿namespace Rysy.Triggers; 
+﻿using Rysy.Helpers;
+
+namespace Rysy.Triggers; 
 
 [CustomEntity("oshiroTrigger")]
 public sealed class Oshiro : Trigger, IPlaceable {
@@ -14,4 +16,6 @@ public sealed class Oshiro : Trigger, IPlaceable {
             state = false
         })
     };
+
+    public override string SupplementaryText => EntityData.Bool("state") ? "Spawn" : "Leave";
 }

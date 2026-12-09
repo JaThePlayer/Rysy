@@ -1,4 +1,5 @@
-﻿using Rysy.Helpers;
+﻿using Rysy.Gui;
+using Rysy.Helpers;
 using Rysy.Platforms;
 using Rysy.Shared.Collections;
 
@@ -154,13 +155,13 @@ public static class PicoFont {
         float supplementaryWidth = supplementaryText.Length * W * scale;
         float suppplementaryHeight = H * scale;
 
-        bool renderSupplementaryText = !supplementaryText.IsEmpty;
+        bool renderSupplementaryText = !supplementaryText.IsEmpty && ImGuiManager.Themes.Current.SupplementaryTextAlpha > 0;
 
         if (renderSupplementaryText) {
             if (supplementaryWidth > bounds.Width || mainHeight + suppplementaryHeight > bounds.Height)
                 renderSupplementaryText = false;
-
-            if (renderSupplementaryText) {
+            else {
+                // the main text is always centered, except for if supplementary text can only fit by shifting the main text upward
                 float overflow = mainTop + mainHeight + suppplementaryHeight - bounds.Bottom;
                 if (overflow > 0f) mainTop -= overflow;
             }
@@ -206,9 +207,8 @@ public static class PicoFont {
             line.Item1.Dispose();
         }
 
-        if (renderSupplementaryText) {
-            Print(supplementaryText, supplementaryPos, color * 0.5f, scale);
-        }
+        if (renderSupplementaryText)
+            Print(supplementaryText, supplementaryPos, color * ImGuiManager.Themes.Current.SupplementaryTextAlpha, scale);
         
         /*
         // Split the text into as few vertical lines as we can fit.
