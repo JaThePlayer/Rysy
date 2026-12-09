@@ -91,7 +91,7 @@ public static class PicoFont {
     /// Prints text inside of a rectangle. Will try to make the text fit inside of the rectangle as best as possible.
     /// Doesn't support newlines.
     /// </summary>
-    public static void Print(ReadOnlySpan<char> txt, Rectangle bounds, Color color, Color outlineColor = default, float scale = 1f) {
+    public static void Print(ReadOnlySpan<char> txt, Rectangle bounds, Color color, Color outlineColor = default, float scale = 1f, ReadOnlySpan<char> supplementaryText = default) {
         Init();
 
         if (scale <= 0f)
@@ -149,10 +149,29 @@ public static class PicoFont {
         if (words.Count > 0)
             lines.Add((words,lineLen));
 
+        float mainHeight = H * scale * lines.Count;
+        float mainTop = bounds.Center.Y - mainHeight / 2f + 0.5f * scale;
+        float supplementaryWidth = supplementaryText.Length * W * scale;
+        float suppplementaryHeight = H * scale;
+
+        bool renderSupplementaryText = !supplementaryText.IsEmpty;
+
+        if (renderSupplementaryText) {
+            if (supplementaryWidth > bounds.Width || mainHeight + suppplementaryHeight > bounds.Height)
+                renderSupplementaryText = false;
+
+            if (renderSupplementaryText) {
+                float overflow = mainTop + mainHeight + suppplementaryHeight - bounds.Bottom;
+                if (overflow > 0f) mainTop -= overflow;
+            }
+        }
+
+        var supplementaryPos = new Vector2(bounds.Center.X - supplementaryWidth / 2f + 0.5f * scale, mainTop + mainHeight);
+        
         var pos = new Vector2(0f);
 
         if (outlineColor != default) {
-            pos.Y = bounds.Center.Y - ((H * scale * lines.Count) / 2f) + 0.5f * scale;
+            pos.Y = mainTop;
             foreach (var line in lines) {
                 var linePixelLen = (line.Item2 + line.Item1.Count - 1) * rw;
                 pos.X = bounds.Center.X - ((linePixelLen) / 2f) + 0.5f * scale;
@@ -171,7 +190,7 @@ public static class PicoFont {
             }
         }
         
-        pos.Y = bounds.Center.Y - ((H * scale * lines.Count) / 2f) + 0.5f * scale;
+        pos.Y = mainTop;
         foreach (ref var line in lines.GetRefEnumerable()) {
             var linePixelLen = (line.Item2 + line.Item1.Count - 1) * rw;
             pos.X = bounds.Center.X - ((linePixelLen) / 2f) + 0.5f * scale;
@@ -185,6 +204,10 @@ public static class PicoFont {
             pos.Y += H * scale;
             
             line.Item1.Dispose();
+        }
+
+        if (renderSupplementaryText) {
+            Print(supplementaryText, supplementaryPos, color * 0.5f, scale);
         }
         
         /*

@@ -22,6 +22,7 @@ public record struct PicoTextRectSprite : ISprite {
     public bool IsLoaded => true;
 
     public string Text;
+    public string SupplementaryText;
     public Rectangle Pos;
     public float Scale = 1f;
 
@@ -35,7 +36,7 @@ public record struct PicoTextRectSprite : ISprite {
     }
 
     public void Render() {
-        PicoFont.Print(Text, Pos, Color, OutlineColor, Scale);
+        PicoFont.Print(Text, Pos, Color, OutlineColor, Scale, SupplementaryText);
     }
 
     public void Render(SpriteRenderCtx ctx) {

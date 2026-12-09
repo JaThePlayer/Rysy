@@ -1,4 +1,6 @@
-﻿namespace Rysy.Triggers;
+﻿using Rysy.Helpers;
+
+namespace Rysy.Triggers;
 
 [CustomEntity("cameraOffsetTrigger")]
 public sealed class CameraOffset : Trigger, IPlaceable {
@@ -10,4 +12,6 @@ public sealed class CameraOffset : Trigger, IPlaceable {
     });
 
     public static PlacementList GetPlacements() => new("camera_offset");
+
+    public override string SupplementaryText => $"{EntityData.Float("cameraX")},{EntityData.Float("cameraY")}";
 }
