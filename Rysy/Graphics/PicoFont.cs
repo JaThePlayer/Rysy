@@ -207,9 +207,25 @@ public static class PicoFont {
             line.Item1.Dispose();
         }
 
-        if (renderSupplementaryText)
-            Print(supplementaryText, supplementaryPos, color * ImGuiManager.Themes.Current.SupplementaryTextAlpha, scale);
-        
+        if (renderSupplementaryText) {
+            float alpha = ImGuiManager.Themes.Current.SupplementaryTextAlpha;
+            
+            if (outlineColor != default) {
+                // bring the main text 20% closer to 1 in alpha, to make it look better on top of an outline
+                alpha += (1f - alpha) * 0.2f;
+                
+                Print(supplementaryText, supplementaryPos.Add(scale, 0f), outlineColor, scale);
+                Print(supplementaryText, supplementaryPos.Add(-scale, 0f), outlineColor, scale);
+                Print(supplementaryText, supplementaryPos.Add(0f, scale), outlineColor, scale);
+                Print(supplementaryText, supplementaryPos.Add(0f, -scale), outlineColor, scale);
+                // printing a 5th instance of the outline color behind the text, because the main text is transparent,
+                // so without this, whether a pixel has a neighbor determines whether it has a darker background
+                Print(supplementaryText, supplementaryPos, outlineColor, scale);
+            }
+            
+            Print(supplementaryText, supplementaryPos, color * alpha, scale);
+        }
+
         /*
         // Split the text into as few vertical lines as we can fit.
         var lines = (int) Math.Floor((txt.Length / (float) maxPerLine));

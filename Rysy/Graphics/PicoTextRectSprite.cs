@@ -182,14 +182,52 @@ public record struct PicoTextRectSprite : ISprite {
             y += lineHeight;
         }
 
-        if (renderSupplementaryText)
+        if (renderSupplementaryText) {
+            float x = topLeft.X + (screenSize.X - supplementarySizeX) / 2f;
+            float alpha = ImGuiManager.Themes.Current.SupplementaryTextAlpha;
+            
+            if (OutlineColor != default) {
+                // bring the main text 50% closer to 1 in alpha, because low opacity text looks bad on top of an outline
+                alpha += (1f - alpha) * 0.5f;
+                float outlineScale = scale / 2f;
+                drawList.AddText(
+                    font.Handle,
+                    fontSize,
+                    new NumVector2(x + outlineScale, y) + cursorOffset,
+                    OutlineColor.PackedValue,
+                    SupplementaryText
+                );
+                drawList.AddText(
+                    font.Handle,
+                    fontSize,
+                    new NumVector2(x - outlineScale, y) + cursorOffset,
+                    OutlineColor.PackedValue,
+                    SupplementaryText
+                );
+                drawList.AddText(
+                    font.Handle,
+                    fontSize,
+                    new NumVector2(x, y + outlineScale) + cursorOffset,
+                    OutlineColor.PackedValue,
+                    SupplementaryText
+                );
+                drawList.AddText(
+                    font.Handle,
+                    fontSize,
+                    new NumVector2(x, y - outlineScale) + cursorOffset,
+                    OutlineColor.PackedValue,
+                    SupplementaryText
+                );
+            }
+
             drawList.AddText(
                 font.Handle,
                 fontSize,
                 new NumVector2(topLeft.X + (screenSize.X - supplementarySizeX) / 2f, y) + cursorOffset,
-                (Color * ImGuiManager.Themes.Current.SupplementaryTextAlpha).PackedValue,
+                (Color * alpha).PackedValue,
                 SupplementaryText
-                );
+            );
+        }
 
         drawList.PopClipRect();
     }
