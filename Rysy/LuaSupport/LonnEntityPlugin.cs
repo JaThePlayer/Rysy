@@ -77,6 +77,8 @@ public sealed class LonnEntityPlugin {
     
     //triggerText(room, trigger) -> string
     public Func<ILuaWrapper, Entity, string?>? TriggerText { get; private set; }
+    //ext_supplementaryText(room, trigger) -> string
+    public Func<ILuaWrapper, Entity, string?>? SupplementaryText { get; private set; }
     
     //category() -> string
     public Func<ILuaWrapper, Entity, string?>? TriggerCategory { get; private set; }
@@ -231,6 +233,10 @@ public sealed class LonnEntityPlugin {
         );
         
         plugin.TriggerText = NullConstOrGetter(plugin, "triggerText"u8,
+            def: (string?) null,
+            funcGetter: static (lua, top) => lua.FastToString(top)
+        );
+        plugin.SupplementaryText = NullConstOrGetter(plugin, "ext_supplementaryText"u8,
             def: (string?) null,
             funcGetter: static (lua, top) => lua.FastToString(top)
         );
