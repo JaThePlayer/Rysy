@@ -100,7 +100,9 @@ public record struct PicoTextRectSprite : ISprite {
         var lineHeight = ImGui.GetTextLineHeight() * scale;
         var totalHeight = lines.Count * lineHeight;
         
-        bool renderSupplementaryText = !string.IsNullOrEmpty(SupplementaryText) && ImGuiManager.Themes.Current.SupplementaryTextAlpha > 0;
+        bool renderSupplementaryText = !string.IsNullOrEmpty(SupplementaryText)
+                                       && ImGuiManager.Themes?.Current?.SupplementaryTextAlpha > 0
+                                       && Settings.Instance?.SupplementaryTextRendering != "norender";
         float supplementarySizeX = 0;
         
         var y = topLeft.Y + (screenSize.Y - totalHeight) / 2f;
@@ -115,6 +117,8 @@ public record struct PicoTextRectSprite : ISprite {
 
             if (supplementarySizeX > screenSize.X)
                 renderSupplementaryText = false;
+            else if (Settings.Instance?.SupplementaryTextRendering == "alignall")
+                y = topLeft.Y + (screenSize.Y - totalHeight - lineHeight) / 2f;
             else {
                 // 2 * scale seems to be a good margin for centering the text if need be
                 float supplementaryBottom = y + totalHeight + lineHeight + 2 * scale;
@@ -184,7 +188,7 @@ public record struct PicoTextRectSprite : ISprite {
 
         if (renderSupplementaryText) {
             float x = topLeft.X + (screenSize.X - supplementarySizeX) / 2f;
-            float alpha = ImGuiManager.Themes.Current.SupplementaryTextAlpha;
+            float alpha = ImGuiManager.Themes?.Current?.SupplementaryTextAlpha ?? 0.7f;
             
             if (OutlineColor != default) {
                 // bring the main text 50% closer to 1 in alpha, because low opacity text looks bad on top of an outline

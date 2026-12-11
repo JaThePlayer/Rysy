@@ -155,11 +155,15 @@ public static class PicoFont {
         float supplementaryWidth = supplementaryText.Length * W * scale;
         float suppplementaryHeight = H * scale;
 
-        bool renderSupplementaryText = !supplementaryText.IsEmpty && ImGuiManager.Themes.Current.SupplementaryTextAlpha > 0;
+        bool renderSupplementaryText = !supplementaryText.IsEmpty
+                                       && ImGuiManager.Themes?.Current?.SupplementaryTextAlpha > 0
+                                       && Settings.Instance?.SupplementaryTextRendering != "norender";
 
         if (renderSupplementaryText) {
             if (supplementaryWidth > bounds.Width || mainHeight + suppplementaryHeight > bounds.Height)
                 renderSupplementaryText = false;
+            else if (Settings.Instance?.SupplementaryTextRendering == "alignall")
+                mainTop = bounds.Center.Y - (mainHeight + suppplementaryHeight) / 2 + 0.5f * scale;
             else {
                 // the main text is always centered, except for if supplementary text can only fit by shifting the main text upward
                 float overflow = mainTop + mainHeight + suppplementaryHeight - bounds.Bottom;
@@ -208,7 +212,7 @@ public static class PicoFont {
         }
 
         if (renderSupplementaryText) {
-            float alpha = ImGuiManager.Themes.Current.SupplementaryTextAlpha;
+            float alpha = ImGuiManager.Themes?.Current?.SupplementaryTextAlpha ?? 0.7f;
             
             if (outlineColor != default) {
                 // bring the main text 20% closer to 1 in alpha, to make it look better on top of an outline
