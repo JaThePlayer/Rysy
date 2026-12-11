@@ -180,6 +180,8 @@ public sealed partial class Settings : IHasJsonCtx<Settings>, ISignalEmitter, IS
         set => Change(nameof(TriggerFontScale), ref field, value);
     } = 0.5f;
 
+    public string SupplementaryTextRendering { get; set; } = "alignall";
+    
     public Dictionary<string, string> Hotkeys { get; set; } = new();
 
     public int MaxBackups { get; set; } = 25;

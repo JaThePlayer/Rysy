@@ -1,4 +1,5 @@
-﻿using static Rysy.Helpers.CelesteEnums;
+﻿using Rysy.Helpers;
+using static Rysy.Helpers.CelesteEnums;
 
 namespace Rysy.Triggers;
 
@@ -13,4 +14,12 @@ public sealed class Flag : Trigger, IPlaceable {
     });
 
     public static PlacementList GetPlacements() => new("flag");
+
+    public override string SupplementaryText {
+        get {
+            var _flag = EntityData.Attr("flag");
+            return string.IsNullOrEmpty(_flag) ? ""
+                       : $"{(EntityData.Bool("state") ? "" : "!")}{_flag}";
+        }
+    }
 }

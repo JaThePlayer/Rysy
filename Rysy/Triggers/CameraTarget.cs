@@ -1,4 +1,5 @@
-﻿using static Rysy.Helpers.CelesteEnums;
+﻿using Rysy.Helpers;
+using static Rysy.Helpers.CelesteEnums;
 
 namespace Rysy.Triggers;
 
@@ -17,4 +18,6 @@ public sealed class CameraTarget : Trigger, IPlaceable {
     });
 
     public static PlacementList GetPlacements() => new("camera_target");
+
+    public override string SupplementaryText => (EntityData.Bool("xOnly") ? "X" : "") + (EntityData.Bool("yOnly") ? "Y" : "");
 }
