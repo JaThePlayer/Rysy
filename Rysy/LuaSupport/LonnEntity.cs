@@ -15,7 +15,7 @@ public class LonnEntity : Entity, IHasLonnPlugin {
     }
 
     internal List<ISprite>? CachedSprites;
-    internal Dictionary<Node, List<ISprite>>? CachedNodeSprites;
+    internal Dictionary<Node, (List<ISprite> Sprites, bool IsFromMainEntity)>? CachedNodeSprites;
     private (ISelectionCollider?, ISelectionCollider?[])? _cachedSelections;
     private bool? _canMakeFastTemplate;
     
@@ -52,9 +52,9 @@ public class LonnEntity : Entity, IHasLonnPlugin {
         return pl.GetNodePathSprites(this);
     }
 
-    public override IEnumerable<ISprite> GetNodeSprites(int nodeIndex) {
+    private (List<ISprite> Sprites, bool IsFromMainEntity) GetNodeSpritesImpl(int nodeIndex) {
         if (Plugin is null)
-            return base.GetNodeSprites(nodeIndex);
+            return (base.GetNodeSprites(nodeIndex).ToList(), false);
         
         var node = Nodes[nodeIndex];
         var i = nodeIndex + 1;
@@ -70,7 +70,8 @@ public class LonnEntity : Entity, IHasLonnPlugin {
         List<ISprite> sprites;
         var pl = Plugin;
         var lua = pl.LuaCtx.Lua;
-        
+        var isFromMainEntity = false;
+
         using (pl.PushToStack()) {
             if (pl.HasGetNodeSprite) {
                 lua.GetTable(Plugin.StackLoc, "nodeSprite"u8);
@@ -96,6 +97,7 @@ public class LonnEntity : Entity, IHasLonnPlugin {
 
                 sprites = [ISprite.OutlinedRect(nodeRect, fillColor, borderColor)];
             } else {
+                isFromMainEntity = true;
                 var oldPos = Pos;
                 SilentSetPos(node);
 
@@ -114,9 +116,13 @@ public class LonnEntity : Entity, IHasLonnPlugin {
         }
 
         if (!roomWrapper.Used)
-            CachedNodeSprites[Nodes[nodeIndex]] = sprites;
+            CachedNodeSprites[Nodes[nodeIndex]] = (sprites, isFromMainEntity);
         
-        return sprites;
+        return (sprites, isFromMainEntity);
+    }
+
+    public override IEnumerable<ISprite> GetNodeSprites(int nodeIndex) {
+        return GetNodeSpritesImpl(nodeIndex).Sprites;
     }
 
     public override IEnumerable<ISprite> GetAllNodeSprites() {
@@ -231,15 +237,32 @@ public class LonnEntity : Entity, IHasLonnPlugin {
                 return selections.Nodes[nodeIndex] ?? ISelectionCollider.FromRect(0, 0, 0, 0);
             }
 
+            var node = Nodes[nodeIndex];
+
             // 2. Use nodeRectangle if entity.rectangle exists or it has both width and height.
             if (Plugin.GetRectangle is { } || (Width != 0 && Height != 0)) {
-                if (Plugin.NodeRectangle?.Invoke(Room, this, Nodes[nodeIndex], nodeIndex + 1) is { } nodeRect) {
+                if (Plugin.NodeRectangle?.Invoke(Room, this, node, nodeIndex + 1) is { } nodeRect) {
                     return ISelectionCollider.FromRect(nodeRect);
                 }
             }
 
             // 3. Fall back to sprites
-            if (GetNodeSprites(nodeIndex).FirstOrDefault() is { } firstSprite) {
+            if (GetNodeSpritesImpl(nodeIndex) is { Sprites: [var firstSprite, ..], IsFromMainEntity: var isFromMainEntity }) {
+                // If the sprites came from the main entity and not a node-based function, we instead try to get the rectangle from the main entity and offset it:
+                if (isFromMainEntity) {
+                    if (Plugin.GetRectangle is { }) {
+                        var nodeRectangle = Plugin.GetRectangle(Room, this);
+                        nodeRectangle.X += (int)(node.X - X);
+                        nodeRectangle.Y += (int)(node.Y - Y);
+
+                        return ISelectionCollider.FromRect(nodeRectangle);
+                    }
+
+                    if (Width != 0 && Height != 0) {
+                        return ISelectionCollider.FromRect(node.X, node.Y, Width, Height);
+                    }
+                }
+
                 return firstSprite.GetCollider();
             }
 
