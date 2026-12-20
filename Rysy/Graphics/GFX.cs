@@ -167,6 +167,9 @@ public static class Gfx {
         return ValueTask.CompletedTask;
 
         void AddTexture(string path) {
+            if (!path.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                return;
+
             var virt = path[(folder.Length+1)..^".png".Length];
 
             if (prefix is { }) {
