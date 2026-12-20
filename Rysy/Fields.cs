@@ -14,9 +14,6 @@ using System.Text.RegularExpressions;
 namespace Rysy;
 
 public static partial class Fields {
-    [GeneratedRegex("^[0-9a-fA-F]{6,8},(?:[0-9a-fA-F]{6,8},?){1,}$")]
-    private static partial Regex HexColorListRegex();
-
     private delegate Field? FieldGenerator(object? def, IUntypedData fieldInfo);
 
     private static Dictionary<string, FieldGenerator>? LonnFieldGenerators;
@@ -218,10 +215,6 @@ public static partial class Fields {
     public static TilegridField Tilegrid(TileLayer layer) => new(layer) { };
 
     private static Field GuessStringFormat(string s) {
-        // TODO: remove
-        if (HexColorListRegex().IsMatch(s))
-            return new ListField(Rgb(Color.White), s);
-
         return String(s);
     }
 
