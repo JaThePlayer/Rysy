@@ -18,14 +18,17 @@ public class TileBucketMode : TileMode {
     private WrappedBitArray? _prevChangedTiles;
     
     public override void Render(Camera camera, Room room) {
+        var grid = Tool.GetGrid(room);
+        if (grid is null)
+            return;
         var tile = Tool.GetMouseTilePos(camera, room);
         var gridSize = GridSize;
         var mouse = tile.Mult(gridSize);
 
-        var width = Tool.GetGrid(room).Width;
+        var width = grid.Width;
         if (!_prevChangedTiles?.Get2d(tile.X, tile.Y, width) ?? true) {
             _prevChangedTiles?.ReturnToPool();
-            _prevChangedTiles = GetChangedTilesAt(room, tile, Tool.TileOrAlt(), out var filled);
+            _prevChangedTiles = GetChangedTilesAt(room, grid, tile, Tool.TileOrAlt(), out var filled);
         }
 
         var tiles = _prevChangedTiles!.Value;
@@ -57,7 +60,11 @@ public class TileBucketMode : TileMode {
             return;
         }
 
-        var tiles = Tool.GetGrid(room).Tiles;
+        var grid = Tool.GetGrid(room);
+        if (grid is null)
+            return;
+
+        var tiles = grid.Tiles;
         var pos = Tool.GetMouseTilePos(camera, room);
 
         if (!tiles.TryGet(pos.X, pos.Y, out var replacedTile)) {
@@ -65,16 +72,16 @@ public class TileBucketMode : TileMode {
         }
 
         var tile = Tool.TileOrAlt();
-        var changedTiles = GetChangedTilesAt(room, pos, tile, out _);
+        var changedTiles = GetChangedTilesAt(room, grid, pos, tile, out _);
         
-        Tool.History.ApplyNewAction(new History.TileBulkBitArrayChangeAction(tile, changedTiles.ToBitArray(), Tool.GetGrid(room)));
+        Tool.History.ApplyNewAction(new History.TileBulkBitArrayChangeAction(tile, changedTiles.ToBitArray(), grid));
         changedTiles.ReturnToPool();
         
         ClearPrevChangedTiles();
     }
 
-    private WrappedBitArray GetChangedTilesAt(Room room, Point startPos, char newTile, out bool finishedFilling, int? cap = null, Action<int, int>? onSet = null) {
-        var tiles = Tool.GetGrid(room).Tiles;
+    private WrappedBitArray GetChangedTilesAt(Room room, Tilegrid grid, Point startPos, char newTile, out bool finishedFilling, int? cap = null, Action<int, int>? onSet = null) {
+        var tiles = grid.Tiles;
         var changeMask = WrappedBitArray.Rent(tiles.Length);
         var w = tiles.GetLength(0);
         var h = tiles.GetLength(1);

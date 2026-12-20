@@ -23,9 +23,11 @@ public class TileBrushMode : TileMode {
 
     public override void Update(Camera camera, Room room) {
         _dragGesture.Update(out var continueStroke, out var endStroke, out var prevPos, out var data);
+        var grid = Tool.GetGrid(room);
+        if (grid is null)
+            return;
 
         if (continueStroke) {
-            var grid = Tool.GetGrid(room);
             
             data!.FakeTiles ??= grid.Tiles.CreateClone();
         
@@ -52,7 +54,6 @@ public class TileBrushMode : TileMode {
             if (data?.ChangedTilePositions is not { Count: > 0 } stroke)
                 return;
 
-            var grid = Tool.GetGrid(room);
             var tile = StrokeTile;
 
             Tool.History.ApplyNewAction(new TileBulkChangeAction(tile, stroke, grid, 1));

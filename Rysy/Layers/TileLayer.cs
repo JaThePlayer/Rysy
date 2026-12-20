@@ -26,7 +26,9 @@ public class TileEditorLayer : EditorLayer, ISelectionEditorLayer, ILonnSerializ
     };
 
     public override IReadOnlyList<Tilegrid> GetContents(Room room) {
-        return [ GetGrid(room) ];
+        if (GetGrid(room) is not { } grid)
+            return [];
+        return [ grid ];
     }
 
     public override Searchable GetMaterialSearchable(object material) {
@@ -58,6 +60,9 @@ public class TileEditorLayer : EditorLayer, ISelectionEditorLayer, ILonnSerializ
             return [];
 
         var grid = GetGrid(room);
+        if (grid is null)
+            return [];
+
         var gridSize = grid.TileSizeInPixels;
         var rect = rectNullable ?? new Rectangle(0, 0, grid.Width * gridSize, grid.Height * gridSize);
         
@@ -70,7 +75,7 @@ public class TileEditorLayer : EditorLayer, ISelectionEditorLayer, ILonnSerializ
         return [];
     }
 
-    public virtual Tilegrid GetGrid(Room room) => TileLayer switch {
+    public virtual Tilegrid? GetGrid(Room room) => TileLayer switch {
         TileLayer.Bg => room.Bg,
         _ => room.Fg
     };

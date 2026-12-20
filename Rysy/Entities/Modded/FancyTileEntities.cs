@@ -4,7 +4,7 @@ using Rysy.Helpers;
 
 namespace Rysy.Entities.Modded;
 
-[CustomEntity("FancyTileEntities/FancySolidTiles", associatedMods: new string[] { "FancyTileEntities" })]
+[CustomEntity("FancyTileEntities/FancySolidTiles", associatedMods: ["FancyTileEntities"])]
 internal sealed class FancyTileEntity : TilegridEntity, IPlaceable {
     public override char[,] ParseTilegrid(string gridString, int widthTiles, int heightTiles)
         => TileMapHelper.GenerateTileMap(gridString, widthTiles, heightTiles);
@@ -18,7 +18,7 @@ internal sealed class FancyTileEntity : TilegridEntity, IPlaceable {
     public static PlacementList GetPlacements() => new();
 }
 
-[CustomEntity("FancyTileEntities/FancyFloatySpaceBlock", associatedMods: new string[] { "FancyTileEntities" })]
+[CustomEntity("FancyTileEntities/FancyFloatySpaceBlock", associatedMods: ["FancyTileEntities"])]
 internal sealed class FancyFloatySpaceBlock : TilegridEntity, IPlaceable {
     public override char[,] ParseTilegrid(string gridString, int widthTiles, int heightTiles)
         => TileMapHelper.GenerateTileMap(gridString, widthTiles, heightTiles);
@@ -33,7 +33,7 @@ internal sealed class FancyFloatySpaceBlock : TilegridEntity, IPlaceable {
     public static PlacementList GetPlacements() => new("Fancy Floaty Space Block");
 }
 
-[CustomEntity("FancyTileEntities/FancyCoverupWall", associatedMods: new string[] { "FancyTileEntities" })]
+[CustomEntity("FancyTileEntities/FancyCoverupWall", associatedMods: ["FancyTileEntities"])]
 internal sealed class FancyCoverupWall : TilegridEntity {
     public override char[,] ParseTilegrid(string gridString, int widthTiles, int heightTiles)
         => TileMapHelper.GenerateTileMap(gridString, widthTiles, heightTiles);
@@ -46,7 +46,7 @@ internal sealed class FancyCoverupWall : TilegridEntity {
     public static PlacementList GetPlacements() => new();
 }
 
-[CustomEntity("FancyTileEntities/FancyCrumbleWallOnRumble", associatedMods: new string[] { "FancyTileEntities" })]
+[CustomEntity("FancyTileEntities/FancyCrumbleWallOnRumble", associatedMods: ["FancyTileEntities"])]
 internal sealed class FancyCrumbleWallOnRumble : TilegridEntity {
     public override char[,] ParseTilegrid(string gridString, int widthTiles, int heightTiles)
         => TileMapHelper.GenerateTileMap(gridString, widthTiles, heightTiles);
@@ -60,7 +60,7 @@ internal sealed class FancyCrumbleWallOnRumble : TilegridEntity {
     public static PlacementList GetPlacements() => new();
 }
 
-[CustomEntity("FancyTileEntities/FancyDashBlock", associatedMods: new string[] { "FancyTileEntities" })]
+[CustomEntity("FancyTileEntities/FancyDashBlock", associatedMods: ["FancyTileEntities"])]
 internal sealed class FancyDashBlock : TilegridEntity {
     public override char[,] ParseTilegrid(string gridString, int widthTiles, int heightTiles)
         => TileMapHelper.GenerateTileMap(gridString, widthTiles, heightTiles);
@@ -75,7 +75,7 @@ internal sealed class FancyDashBlock : TilegridEntity {
     public static PlacementList GetPlacements() => new();
 }
 
-[CustomEntity("FancyTileEntities/FancyExitBlock", associatedMods: new string[] { "FancyTileEntities" })]
+[CustomEntity("FancyTileEntities/FancyExitBlock", associatedMods: ["FancyTileEntities"])]
 internal sealed class FancyExitBlock : TilegridEntity {
     public override char[,] ParseTilegrid(string gridString, int widthTiles, int heightTiles)
         => TileMapHelper.GenerateTileMap(gridString, widthTiles, heightTiles);
@@ -88,7 +88,7 @@ internal sealed class FancyExitBlock : TilegridEntity {
     public static PlacementList GetPlacements() => new();
 }
 
-[CustomEntity("FancyTileEntities/FancyFakeWall", associatedMods: new string[] { "FancyTileEntities" })]
+[CustomEntity("FancyTileEntities/FancyFakeWall", associatedMods: ["FancyTileEntities"])]
 internal sealed class FancyFakeWall : TilegridEntity {
     public override char[,] ParseTilegrid(string gridString, int widthTiles, int heightTiles)
         => TileMapHelper.GenerateTileMap(gridString, widthTiles, heightTiles);
@@ -101,7 +101,7 @@ internal sealed class FancyFakeWall : TilegridEntity {
     public static PlacementList GetPlacements() => new();
 }
 
-[CustomEntity("FancyTileEntities/FancyFallingBlock", associatedMods: new string[] { "FancyTileEntities" })]
+[CustomEntity("FancyTileEntities/FancyFallingBlock", associatedMods: ["FancyTileEntities"])]
 internal sealed class FancyFallingBlock : TilegridEntity {
     public override char[,] ParseTilegrid(string gridString, int widthTiles, int heightTiles)
         => TileMapHelper.GenerateTileMap(gridString, widthTiles, heightTiles);
@@ -117,7 +117,7 @@ internal sealed class FancyFallingBlock : TilegridEntity {
     public static PlacementList GetPlacements() => new();
 }
 
-[CustomEntity("FancyTileEntities/FancyIntroCrusher", associatedMods: new string[] { "FancyTileEntities" })]
+[CustomEntity("FancyTileEntities/FancyIntroCrusher", associatedMods: ["FancyTileEntities"])]
 internal sealed class FancyIntroCrusher : TilegridEntity {
     public override char[,] ParseTilegrid(string gridString, int widthTiles, int heightTiles)
         => TileMapHelper.GenerateTileMap(gridString, widthTiles, heightTiles);
@@ -135,7 +135,7 @@ internal sealed class FancyIntroCrusher : TilegridEntity {
     public static PlacementList GetPlacements() => new();
 }
 
-[CustomEntity("FancyTileEntities/FancyFinalBossMovingBlock", associatedMods: new string[] { "FancyTileEntities" })]
+[CustomEntity("FancyTileEntities/FancyFinalBossMovingBlock", associatedMods: ["FancyTileEntities"])]
 internal sealed class FancyFinalBossMovingBlock : TilegridEntity {
     public override char[,] ParseTilegrid(string gridString, int widthTiles, int heightTiles)
         => TileMapHelper.GenerateTileMap(gridString, widthTiles, heightTiles);
@@ -151,7 +151,7 @@ internal sealed class FancyFinalBossMovingBlock : TilegridEntity {
     public static PlacementList GetPlacements() => new();
 }
 
-[CustomEntity("FancyTileEntities/FancyRidgeGate", associatedMods: new string[] { "FancyTileEntities" })]
+[CustomEntity("FancyTileEntities/FancyRidgeGate", associatedMods: ["FancyTileEntities"])]
 internal sealed class FancyRidgeGate : TilegridEntity {
     public override char[,] ParseTilegrid(string gridString, int widthTiles, int heightTiles)
         => TileMapHelper.GenerateTileMap(gridString, widthTiles, heightTiles);
@@ -166,7 +166,7 @@ internal sealed class FancyRidgeGate : TilegridEntity {
     public static PlacementList GetPlacements() => new();
 }
 
-[CustomEntity("FancyTileEntities/FancyConditionBlock", associatedMods: new string[] { "FancyTileEntities" })]
+[CustomEntity("FancyTileEntities/FancyConditionBlock", associatedMods: ["FancyTileEntities"])]
 internal sealed class FancyConditionBlock : TilegridEntity {
     public override char[,] ParseTilegrid(string gridString, int widthTiles, int heightTiles)
         => TileMapHelper.GenerateTileMap(gridString, widthTiles, heightTiles);

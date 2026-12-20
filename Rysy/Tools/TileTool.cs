@@ -135,7 +135,7 @@ public class TileTool : Tool, ISignalListener<MapSwapped> {
     public override void RenderOverlay() {
     }
 
-    public Tilegrid GetGrid(Room room, IEditorLayer? layer = null) {
+    public Tilegrid? GetGrid(Room room, IEditorLayer? layer = null) {
         layer ??= Layer;
 
         if (layer is TileEditorLayer tileEditorLayer)
@@ -161,7 +161,11 @@ public class TileTool : Tool, ISignalListener<MapSwapped> {
         var layers = ValidLayers.OrderBy(x => x.Depth);
 
         foreach (var layer in layers) {
-            var tile = layer.GetGrid(currentRoom).SafeTileAt(tx, ty);
+            var grid = layer.GetGrid(currentRoom);
+            if (grid is null)
+                continue;
+
+            var tile = grid.SafeTileAt(tx, ty);
             if (tile != '0') {
                 Layer = layer;
                 Tile = tile;

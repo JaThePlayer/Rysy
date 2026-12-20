@@ -55,6 +55,9 @@ internal sealed class TileGridSpriteProvider(TileEditorLayer layer, Func<Persist
         }
         
         var grid = layer.GetGrid(room);
+        if (grid is null)
+            return [];
+
         grid.RenderCacheToken?.Reset();
 
         return [ grid.GetSprites() ];

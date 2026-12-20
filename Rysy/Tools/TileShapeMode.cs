@@ -40,11 +40,14 @@ public abstract class TileShapeMode : TileMode {
 
     public override void Update(Camera camera, Room room) {
         _dragGesture.Update(out var continueStroke, out var endStroke, out var lastMousePos, out var data);
-        
+        var grid = Tool.GetGrid(room);
+
+        if (grid is null)
+            return;
+
         if (data is not null && (continueStroke || endStroke || _thicknessChanged)) {
             data.StartPos ??= Tool.GetMouseTilePos(camera, room, fakeMousePos: _dragGesture.StartingPos);
-
-            var grid = Tool.GetGrid(room);
+            
             data.FakeTiles = grid.Tiles.CreateClone();
             
             var curr = Tool.GetMouseTilePos(camera, room);
@@ -74,7 +77,7 @@ public abstract class TileShapeMode : TileMode {
             var startPos = data!.StartPos!.Value;
             var tile = Tool.TileOrAlt(_dragGesture.Shift);
             
-            Tool.History.ApplyNewAction(CreateAction(tile, startPos, endPos, Tool.GetGrid(room)));
+            Tool.History.ApplyNewAction(CreateAction(tile, startPos, endPos, grid));
         }
     }
 

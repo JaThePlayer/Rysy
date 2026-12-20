@@ -217,17 +217,19 @@ static string Compress(byte[] input) {
 
     private static List<Selection> PasteTileSelections(IReadOnlyList<IEditorLayer> layers, Room room, List<CopiedSelection> pasted, Vector2 offset) {
         // Tile grid size is always 8.
-        var newSelections = pasted.Where(pasted => pasted.ResolveLayer(layers) is TileEditorLayer).Select(s => {
+        var newSelections = pasted.Where(pasted => pasted.ResolveLayer(layers) is TileEditorLayer).SelectWhereNotNull(s => {
             var (w, h) = (s.Data.Int("w"), s.Data.Int("h"));
             var (x, y) = (s.Data.Int("x"), s.Data.Int("y"));
             var layer = (TileEditorLayer)s.ResolveLayer(layers)!;
             var dest = layer.GetGrid(room);
+            if (dest is null)
+                return null;
             var tilegrid = Tilegrid.FromString(w * 8, h * 8, s.Data.Attr("text"));
             var rPos = (new Vector2(x, y) + offset).GridPosFloor(8);
 
             var handler = new TileSelectionHandler(dest, new(rPos.X * 8, rPos.Y * 8, w * 8, h * 8), tilegrid.Tiles, layer);
-            return new Selection(handler);
-        }).ToList();
+            return handler;
+        }).Select(x => new Selection(x)).ToList();
 
         return newSelections;
     }

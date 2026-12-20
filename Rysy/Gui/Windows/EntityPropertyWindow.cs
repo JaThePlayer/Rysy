@@ -120,6 +120,8 @@ public class EntityPropertyWindow : FormWindow, ISignalListener<HistoryChanged> 
         var (fields, exists) = GetFields(main);
         Init(fields, exists);
 
+        Target = main;
+
         OnChanged = (edited) => {
             history.ApplyNewAction(new EntityEditAction(All, edited));
         };
