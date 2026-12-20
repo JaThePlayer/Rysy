@@ -353,7 +353,7 @@ public sealed class Room : IPackable, ILuaWrapper {
             ISprite.Rect(new(0, 0, Width, Height), new Color(25, 25, 25, 255)).Render();
 
         if (interiorVisible)
-            DrawRoomInterior(providers, camera, cfg != RenderConfig.Unselected, canvasReady);
+            DrawRoomInterior(providers, camera, cfg, canvasReady);
         
         if (cfg == RenderConfig.Unselected)
             ISprite.Rect(new(0, 0, Width, Height), Color.Black * .75f).Render();
@@ -366,7 +366,9 @@ public sealed class Room : IPackable, ILuaWrapper {
         Map.BgAutotiler.SetRainbowTiles(GetRainbowTilesets(TileLayer.Bg));
     }
 
-    private void DrawRoomInterior(IReadOnlyList<IRoomSpriteProvider> providers, Camera camera, bool selected, bool canvasReady) {
+    private void DrawRoomInterior(IReadOnlyList<IRoomSpriteProvider> providers, Camera camera, RenderConfig cfg, bool canvasReady) {
+        var selected = cfg != RenderConfig.Unselected;
+
         if (!selected && canvasReady) {
             DrawFromCanvas(camera);
         } else {
@@ -379,8 +381,13 @@ public sealed class Room : IPackable, ILuaWrapper {
             if (selected) {
                 SetupRainbowTilesets();
 
-                var ctx = new SpriteRenderCtx(camera, new(X, Y), this, Settings.Instance?.Animate ?? false)
-                    .DrawImGuiToBackground();
+                var ctx = new SpriteRenderCtx(camera, new(X, Y), this, Settings.Instance?.Animate ?? false);
+                if (cfg == RenderConfig.Preview) {
+                    ctx.DrawImGuiToCurrentWindow();
+                } else {
+                    ctx.DrawImGuiToBackground();
+                }
+                    
                 foreach (var item in _cachedSprites!) {
                     item.Render(ctx);
                 }
