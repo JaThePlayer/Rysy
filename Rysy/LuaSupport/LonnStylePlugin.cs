@@ -19,7 +19,7 @@ public sealed class LonnStylePlugin {
 
     public PlacementList Placements { get; set; } = [];
     public Func<Style, FieldList>? FieldList { get; set; }
-    public Func<Style, Dictionary<string, object>> DefaultData { get; set; }
+    public Func<object, Dictionary<string, object>> DefaultData { get; set; }
     
     public Func<Style, List<string>?> GetAssociatedMods { get; private set; }
     
@@ -38,11 +38,6 @@ public sealed class LonnStylePlugin {
                 return;
             }
 
-            if (Plugin.StackLoc < lua.GetTop()) {
-                Logger.Write("LonnEntity", LogLevel.Warning, $"Lua stack grew after using {Plugin.Name}! Previous: {Plugin.StackLoc}, now: {lua.GetTop()}.");
-                lua.PrintStack();
-                Logger.Write("LonnEntity", LogLevel.Warning, $"Top element on stack: {lua.TableToDictionary(lua.GetTop()).ToJson()}");
-            }
             lua.Pop(Amt);
 
             Plugin.StackHolder = null;
@@ -149,6 +144,7 @@ public sealed class LonnStylePlugin {
         plugin.Placements = new("default");
         
         var defaultPlacement = plugin.Placements[0];
+        defaultPlacement.ValueOverrides = plugin.DefaultData(new DictionaryWrapper([]));
 
         switch (lua.GetTable(top, "fieldInformation"u8)) {
             case LuaType.Table:
