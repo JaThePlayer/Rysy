@@ -181,8 +181,6 @@ public class LuaCtx {
 
         lua.PCallStringThrowIfError($$"""
         RYSY = {} -- Set up a global RYSY variable, so that plugins know they're running in Rysy if needed.
-        _RYSY_entities = {}
-        _RYSY_styles = {}
 
         _MAP_VIEWER = {
             name = "rysy",
@@ -235,8 +233,6 @@ public class LuaCtx {
             return orig_ipairs(t)
         end
         """, "fix_luajit_ipairs");
-
-        Utf8Lib.Register(lua);
 
         Utf8Lib.Register(lua);
 

@@ -853,6 +853,10 @@ public sealed class RoomTrackingLuaWrapper : ILuaWrapper, IDisposable {
     public void Dispose() {
         Room.ReturnTrackingLuaWrapper(this);
     }
+
+    public override string ToString() {
+        return $"RoomTrackingLuaWrapper({Room.Name})";
+    }
 }
 
 public sealed class RoomSelectionHandler : ISelectionHandler {

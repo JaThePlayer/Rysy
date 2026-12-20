@@ -38,6 +38,10 @@ public static class LuaStateExt {
 
         public Encoding Encoding => Encoding.UTF8;
         
+        public void Dispose() {
+            LuaImports.lua_close(lua);
+        }
+
         #region Stack Manip
         public void Pop(int idx) {
             LuaImports.lua_pop(lua, idx);

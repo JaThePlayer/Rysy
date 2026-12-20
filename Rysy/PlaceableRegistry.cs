@@ -269,7 +269,13 @@ public static class PlaceableRegistry {
     }
 
     public static async ValueTask RegisterAsync(bool loadLuaPlugins = true, bool loadCSharpPlugins = true, SimpleLoadTask? task = null) {
-        LuaCtx = LuaCtx.CreateNew();
+        LuaCtx ??= LuaCtx.CreateNew();
+        LuaCtx.Lua.PCallStringThrowIfError("""
+        _RYSY_entities = {}
+        _RYSY_styles = {}
+        require("mods").__RYSY_INTERNAL_clearRequireFromPluginCache()
+        """);
+
         LuaPluginWatchers.DisposeAllAndClear();
         RegisteredEntities.Clear();
         RegisteredLonnEntities.Clear();

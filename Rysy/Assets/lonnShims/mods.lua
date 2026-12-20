@@ -267,6 +267,10 @@ function modHandler.requireFromPlugin(lib, modName)
 	
 end
 
+function modHandler.__RYSY_INTERNAL_clearRequireFromPluginCache()
+    loadedFromPlugins = { }
+end
+
 function modHandler.filenameFromPlugin(filename, modName)
     modName = modName or _RYSY_CURRENT_MOD
     
