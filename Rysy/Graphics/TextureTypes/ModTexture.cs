@@ -6,8 +6,6 @@ using System.Runtime.Intrinsics;
 namespace Rysy.Graphics.TextureTypes;
 
 public sealed class ModTexture : VirtTexture, IModAsset {
-    private IDisposable? _watcher;
-
     private readonly Lock _loadingLock = new();
     
     public ModMeta Mod { get; init; }
@@ -21,12 +19,6 @@ public sealed class ModTexture : VirtTexture, IModAsset {
     public string? SourceModName => Mod.Name;
 
     public List<string>? DependencyModNames => null;
-
-    public override void Dispose() {
-        _watcher?.Dispose();
-        _watcher = null;
-        base.Dispose();
-    }
 
     private delegate IntPtr Fna3DReadImageStreamDelegate(Stream stream, out int width, out int height, out int len, int forceW = -1, int forceH = -1, bool zoom = false);
     private static readonly Fna3DReadImageStreamDelegate Fna3dReadImageStream =
@@ -46,8 +38,6 @@ public sealed class ModTexture : VirtTexture, IModAsset {
         
     
     private async Task _QueueLoad(CancellationToken ct) {
-        _watcher ??= Mod.Filesystem.RegisterFilewatch(VirtPath, new WatchedAsset { OnChanged = _ => Dispose() });
-        
         var success = Mod.Filesystem.TryOpenFile(VirtPath, stream => {
             try {
                 lock (_loadingLock) {

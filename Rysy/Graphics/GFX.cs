@@ -157,10 +157,13 @@ public static class Gfx {
 
         if (registerFilewatch)
             mod.Filesystem.RegisterFilewatch(folder, new() {
-                // ModTexture has its own filewatch for handling updates, we just need to look for new and deleted textures.
                 OnCreated = AddTexture,
+                OnChanged = path => {
+                    if (atlas.TryGet(GetVirtPath(path, folder), out var toReload))
+                        toReload.Dispose();
+                },
                 OnRemoved = newPath => {
-                    atlas.RemoveTextures(newPath[(folder.Length+1)..^".png".Length]);
+                    atlas.RemoveTextures(GetVirtPath(newPath, folder));
                 }
             });
 
@@ -170,7 +173,7 @@ public static class Gfx {
             if (!path.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
                 return;
 
-            var virt = path[(folder.Length+1)..^".png".Length];
+            var virt = GetVirtPath(path, folder);
 
             if (prefix is { }) {
                 virt = $"{prefix}:{virt}";
@@ -180,6 +183,10 @@ public static class Gfx {
             atlas.AddTexture(virt, new ModTexture(mod, path));
 #pragma warning restore CA2000
         }
+    }
+
+    private static string GetVirtPath(string path, string folder) {
+        return path[(folder.Length + 1)..^".png".Length];
     }
 
     /// <summary>
