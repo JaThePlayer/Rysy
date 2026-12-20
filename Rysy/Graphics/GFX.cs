@@ -8,7 +8,14 @@ using Rysy.Scenes;
 namespace Rysy.Graphics;
 
 public static class Gfx {
+    /// <summary>
+    /// The Gameplay atlas.
+    /// </summary>
     public static IAtlas Atlas { get; set; } = new Atlas();
+
+    public static IAtlas ColorgradeAtlas { get; set; } = new Atlas();
+
+    private static IEnumerable<IAtlas> AllAtlases => [ Atlas, ColorgradeAtlas ];
 
     public static SpriteBatch Batch { get; private set; } = null!;
 
@@ -25,6 +32,7 @@ public static class Gfx {
     /// </summary>
     internal static void HeadlessSetup() {
         Atlas = new Atlas();
+        ColorgradeAtlas = new Atlas();
         DecalRegistry = new();
         UnknownTexture = new();
     }
@@ -39,7 +47,7 @@ public static class Gfx {
         Batch = new(RysyState.GraphicsDevice);
 
         Pixel = new(RysyState.GraphicsDevice, 1, 1);
-        Pixel.SetData(new Color[1] { Color.White });
+        Pixel.SetData([Color.White]);
         VirtPixel = VirtTexture.FromTexture(Pixel);
 
 
@@ -64,13 +72,10 @@ public static class Gfx {
     /// </summary>
     /// <returns></returns>
     public static async ValueTask LoadAsync(SimpleLoadTask? task) {
-        if (Atlas is { } oldAtlas) {
-            oldAtlas.DisposeTextures();
-        }
+        foreach (var atlas in AllAtlases)
+            atlas.FullyDispose();
 
         task?.SetMessage("Loading");
-
-        Atlas = new Atlas();
 
         task?.SetMessage("Reading vanilla atlas");
         using (ScopedStopwatch watch = new("Reading vanilla atlas"))
@@ -84,7 +89,13 @@ public static class Gfx {
             await Parallel.ForEachAsync(ModRegistry.Mods.Values, (m, token) => {
                 if (m == ModRegistry.RysyMod)
                     return ValueTask.CompletedTask;
-                return LoadModAsync(m);
+                return LoadModAsync(Atlas, m);
+            });
+
+            await Parallel.ForEachAsync(ModRegistry.Mods.Values.Prepend(ModRegistry.VanillaMod), (m, token) => {
+                if (m == ModRegistry.RysyMod)
+                    return ValueTask.CompletedTask;
+                return LoadModAsync(ColorgradeAtlas, m, folder: "Graphics/ColorGrading");
             });
         }
     }
@@ -103,7 +114,7 @@ public static class Gfx {
     public static async Task LoadRysyTextures() {
         using (ScopedStopwatch watch = new("Scanning Rysy assets")) {
             //await Atlas.LoadFromDirectoryAsync("Assets/Graphics", "Rysy");
-            await LoadModAsync(ModRegistry.RysyMod, registerFilewatch: false, folder: "Graphics", prefix: "Rysy");
+            await LoadModAsync(Atlas, ModRegistry.RysyMod, registerFilewatch: false, folder: "Graphics", prefix: "Rysy");
             Atlas.AddTexture("Rysy:1x1-tinting-pixel", VirtPixel);
             Atlas.AddTexture("tilesets/subfolder/betterTemplate", Atlas["Rysy:tilesets/subfolder/betterTemplate"]);
             Atlas.AddTexture("Rysy:missingTexture", UnknownTexture);
@@ -137,9 +148,8 @@ public static class Gfx {
         await Atlas.LoadFromPackerAtlasAsync($"{Profile.Instance.CelesteDirectory}/Content/Graphics/Atlases/Misc", noAtlas: true);
     }
 
-    internal static ValueTask LoadModAsync(ModMeta mod, bool registerFilewatch = true, string folder = "Graphics/Atlases/Gameplay", string? prefix = null) {
+    internal static ValueTask LoadModAsync(IAtlas atlas, ModMeta mod, bool registerFilewatch = true, string folder = "Graphics/Atlases/Gameplay", string? prefix = null) {
         var files = mod.Filesystem.FindFilesInDirectoryRecursive(folder, "png");
-        var atlas = Atlas;
 
         foreach (var file in files) {
             AddTexture(file);
@@ -164,7 +174,7 @@ public static class Gfx {
             }
             
 #pragma warning disable CA2000 // Dispose objects before losing scope - scope is not lost here
-            atlas!.AddTexture(virt, new ModTexture(mod, path));
+            atlas.AddTexture(virt, new ModTexture(mod, path));
 #pragma warning restore CA2000
         }
     }

@@ -89,9 +89,9 @@ public class Atlas : IAtlas {
 
     }
 
-    public event Action<string> OnTextureLoad;
-    public event Action OnUnload;
-    public event Action OnChanged;
+    public event Action<string>? OnTextureLoad;
+    public event Action? OnUnload;
+    public event Action? OnChanged;
 
     /// <inheritdoc/>
     public void DisposeTextures() {
@@ -101,6 +101,15 @@ public class Atlas : IAtlas {
 
         OnUnload?.Invoke();
         OnChanged?.Invoke();
+    }
+
+    public void FullyDispose() {
+        DisposeTextures();
+        Textures.Clear();
+
+        OnUnload = null;
+        OnChanged = null;
+        OnTextureLoad = null;
     }
 
     public void AddTexture(string virtPath, VirtTexture texture) {

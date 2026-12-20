@@ -75,6 +75,11 @@ public interface IAtlas {
     /// </summary>
     public void DisposeTextures();
 
+    /// <summary>
+    /// Fully disposes the atlas (implies <see cref="DisposeTextures()"/>), including event listeners, and de-registers all textures.
+    /// </summary>
+    public void FullyDispose();
+
     public void AddTexture(string virtPath, VirtTexture texture);
 
     public void RemoveTextures(params List<string> paths);

@@ -1,20 +1,17 @@
-﻿using Rysy.Graphics.TextureTypes;
-using Rysy.Mods;
+﻿using Rysy.Mods;
 
 namespace Rysy.Graphics;
 
-public sealed class Colorgrade {
+public struct Colorgrade {
     public VirtTexture? Texture { get; init; }
     
     public bool IsNone { get; init; }
     
     public static Effect? Effect { get; private set; }
 
-    public static Colorgrade None => field ??= new(new ModTexture(ModRegistry.VanillaMod, $"Graphics/ColorGrading/none.png")) {
+    public static Colorgrade None => new(Gfx.ColorgradeAtlas[$"none"]) {
         IsNone = true,
     };
-
-    private static readonly Dictionary<string, Colorgrade> Colorgrades = new() { ["none"] = None! };
     
     public Colorgrade(VirtTexture? texture) {
         Texture = texture;
@@ -28,19 +25,7 @@ public sealed class Colorgrade {
     }
 
     public static Colorgrade FromPath(string path) {
-        if (Colorgrades.TryGetValue(path, out var res))
-            return res;
-        
-        var fullPath = $"Graphics/ColorGrading/{path}.png";
-        
-        var mod = ModRegistry.Filesystem.FindFirstModContaining(fullPath);
-        if (mod is { }) {
-            var texture = new ModTexture(mod, fullPath);
-            
-            return Colorgrades[path] = new Colorgrade(texture);
-        }
-
-        return Colorgrades[path] = None;
+        return Gfx.ColorgradeAtlas.TryGet(path, out var tex) ? new Colorgrade(tex) : None;
     }
 
     public Effect? Set() {
@@ -53,41 +38,28 @@ public sealed class Colorgrade {
     }
     
     public static void Set(Colorgrade fromTex, Colorgrade toTex, float p) {
-        if (Effect is null) {
+        if (Effect is null)
             return;
-        }
         
-        VirtTexture from, to;
+        var from = fromTex.Texture?.Texture ?? None.Texture?.Texture;
+        var to = toTex.Texture?.Texture ?? None.Texture?.Texture;
         
-        if (fromTex.Texture == null || toTex.Texture == null)
-        {
-            from = None.Texture!;
-            to = None.Texture!;
-        }
-        else
-        {
-            from = fromTex.Texture;
-            to = toTex.Texture;
-        }
-        
+        if (from == null || to == null)
+            return;
+
         var percent = float.Clamp(p, 0f, 1f);
         var graphics = Gfx.Batch.GraphicsDevice;
         
-        if (from == to || percent <= 0f)
+        if (from == to || percent <= 0f || percent >= 1f)
         {
             Effect.CurrentTechnique = Effect.Techniques["ColorGradeSingle"];
-            graphics.Textures[1] = from.Texture;
+            graphics.Textures[1] = from;
             return;
         }
-        if (percent >= 1f)
-        {
-            Effect.CurrentTechnique = Effect.Techniques["ColorGradeSingle"];
-            graphics.Textures[1] = to.Texture;
-            return;
-        }
+
         Effect.CurrentTechnique = Effect.Techniques["ColorGrade"];
         Effect.Parameters["percent"].SetValue(percent);
-        graphics.Textures[1] = from.Texture;
-        graphics.Textures[2] = to.Texture;
+        graphics.Textures[1] = from;
+        graphics.Textures[2] = to;
     }
 }
