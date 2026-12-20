@@ -192,7 +192,7 @@ public static Color HsvToColor(float h, float s, float v) {
     /// Gets the color of rainbow spinners in a given location in the room.
     /// </summary>
     public static Color GetRainbowColor(Room room, Vector2 pos) {
-        if (room.GetOverridenRainbowColor(pos, 0f) is { } overridenRainbowColor)
+        if (room.GetOverridenRainbowColor(room.Pos + pos, 0f) is { } overridenRainbowColor)
             return overridenRainbowColor;
         
         float num = 280f;
@@ -205,7 +205,7 @@ public static Color HsvToColor(float h, float s, float v) {
     /// </summary>
     public static Color GetRainbowColorAnimated(Room room, Vector2 pos) {
         var time = Time.Elapsed;
-        if (room.GetOverridenRainbowColor(pos, time) is { } overridenRainbowColor)
+        if (room.GetOverridenRainbowColor(room.Pos + pos, time) is { } overridenRainbowColor)
             return overridenRainbowColor;
         
         float num = 280f;
