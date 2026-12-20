@@ -54,7 +54,7 @@ public readonly struct Tooltip : ITooltip {
     }
     
     public void RenderIfHovered() {
-        true.WithTooltip(new Tooltip(this));
+        true.WithTooltip(this);
     }
 
     public static Tooltip CreateTranslatedOrNull(string id, string? fallbackId = null)
@@ -174,7 +174,7 @@ sealed class MarkdownTooltip(Func<(string raw, MarkdownDocument doc, GuiSize siz
     public void RenderImGui() {
         var data = dataGetter();
         if (data.doc.Count > 0) {
-            //ImGui.SetNextWindowSize(data.size.Calculate());
+            ImGui.SetNextWindowSize(data.size.Calculate());
             ImGui.BeginChild(Interpolator.TempU8($"##md-tooltip-{data.doc.GetHashCode()}"));
             ImGuiMarkdown.RenderMarkdown(data.doc);
             ImGui.EndChild();

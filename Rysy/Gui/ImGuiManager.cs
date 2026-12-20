@@ -225,7 +225,7 @@ public static class ImGuiManager {
     }
     
     public static NumVector2 GetDropdownWindowSize(NumVector2 size, int sourceCount) {
-        return new(size.X.AtLeast(320f), ImGui.GetTextLineHeightWithSpacing() * 16.AtMost(sourceCount + 1) + ImGui.GetFrameHeight());
+        return new(size.X.AtLeast(320f), ImGui.GetTextLineHeightWithSpacing() * 16.AtMost(sourceCount + 1).AtLeast(3) + ImGui.GetFrameHeight());
     }
 
     public static void List<T>(IEnumerable<T> source, Func<T, Searchable> itemNameGetter, ComboCache<T>? cache, Action<T> onClick) {

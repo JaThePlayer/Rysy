@@ -328,8 +328,10 @@ public sealed class DecalRegistryWindow : Window {
             if (ImGui.BeginPopupContextWindow(popupid, ImGuiPopupFlags.NoOpenOverExistingPopup | ImGuiPopupFlags.MouseButtonRight)) {
                 var blocked = entry.Props.Where(p => !p.AllowMultiple).Select(p => p.Name).ToHashSet();
                 var placements = PlaceableRegistry.DecalRegistryPropertyPlacements.Where(p => !blocked.Contains(p.Sid ?? ""));
-                
-                ImGuiManager.List(placements, p => new Searchable(p.Sid ?? p.Name), _newPropertyComboCache, (pl) => {
+
+                var size = _newPropertyComboCache.GetSize(placements.Select(p => new Searchable(p.Sid ?? p.Name).TextWithMods));
+                using (_ = ScopedImGui.Child("_popup"u8, ImGuiManager.GetDropdownWindowSize(size, placements.Count())))
+                    ImGuiManager.List(placements, p => new Searchable(p.Sid ?? p.Name), _newPropertyComboCache, (pl) => {
                     var prop = DecalRegistryProperty.CreateFromPlacement(pl);
                     AddProp(entry, prop);
                     
