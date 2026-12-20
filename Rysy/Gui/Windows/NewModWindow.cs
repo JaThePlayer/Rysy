@@ -148,10 +148,6 @@ internal sealed partial class NewModWindow : Window {
 
         if (isModIdUsedAlready) {
             ImGuiManager.TranslatedText("rysy.newMod.id.used");
-            var link = knownMods is {} && knownMods.TryGetValue(_modName, out var mod) ? $"https://gamebanana.com/mods/{mod.GameBananaId}" : null;
-            if (link is { }) {
-                ImGuiManager.Link(link);
-            }
         }
         
         if (_modAuthorField.RenderGuiWithValidation(_modAuthor, out isValid) is string newAuthorName) {

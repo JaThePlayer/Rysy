@@ -16,10 +16,6 @@ public sealed class DatabaseModInfo {
 
     public long Size { get; set; }
 
-    public long GameBananaId { get; set; }
-
-    public long GameBananaFileId { get; set; }
-
     public string[] xxHash { get; set; }
 
     public Uri URL { get; set; }
