@@ -127,12 +127,26 @@ public static class PlaceableRegistry {
             IReadOnlyDictionary<string, RegisteredPlaceable> (placements, placementsLonn)
                 => placements.Concat(placementsLonn).DistinctBy(kv => kv.Key).ToDictionary().AsReadOnly());
 
+    private static Cache<IReadOnlyDictionary<string, (RegisteredPlaceable? cSharp, RegisteredLonnPlaceable? lonn)>> CachePairsFromAll(
+        ListenableDictionary<string, RegisteredPlaceable> nonLonn,
+        ListenableDictionary<string, RegisteredLonnPlaceable> lonn)
+        => Cache<IReadOnlyDictionary<string, (RegisteredPlaceable? cSharp, RegisteredLonnPlaceable? lonn)>>.CombineFrom(
+            nonLonn.CreateCache(d => d.ToDictionary()),
+            lonn.CreateCache(d => d.ToDictionary()),
+            IReadOnlyDictionary<string, (RegisteredPlaceable ? cSharp, RegisteredLonnPlaceable? lonn)> (placements, placementsLonn)
+                => placements.Select(x => x.Key).Concat(placementsLonn.Select(x => x.Key))
+                    .Distinct()
+                    .ToDictionary(x => x, x => (placements.TryGetValue(x, out var cs) ? cs : null, placementsLonn.TryGetValue(x, out var lonn) ? lonn : null)));
+
     private static Cache<IReadOnlyList<Placement>> CachePlacementsFromAll(
         ListenableDictionary<string, RegisteredPlaceable> nonLonn,
         ListenableDictionary<string, RegisteredLonnPlaceable> lonn,
         RegisteredPlaceableType type)
-        => CacheFromAll(nonLonn, lonn).Chain(IReadOnlyList<Placement> (d)
-            => d.Where(kv => kv.Value.Type == type).SelectMany(kv => kv.Value.Placements).ToList());
+        => CachePairsFromAll(nonLonn, lonn).Chain(IReadOnlyList<Placement> (d)
+            => d.Where(kv => (kv.Value.cSharp ?? kv.Value.lonn)!.Type == type)
+              // If the C# plugin doesn't define any placements, use the lonn plugin's placements instead if they exist.
+              .SelectMany(kv => kv.Value.cSharp is { Placements: not [] } ? kv.Value.cSharp.Placements : kv.Value.lonn?.Placements ?? [])
+              .ToList());
 
     private static ListenableDictionary<string, RegisteredPlaceable> GetRegistryFor(RegisteredPlaceableType type) {
         return type switch {
