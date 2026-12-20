@@ -237,7 +237,7 @@ public class PlacementTool : Tool, ISelectionHotkeyTool, ISignalListener<Prefabs
 
         if (Material is Placement placement && CurrentPlacement is { } selection) {
             var pos = _anchorPos ?? (RectangleGesture.CurrentRectangle is { } rect ? rect.Location.ToVector2() : mouse.ToVector2());
-            var ctx = SpriteRenderCtx.Default().DrawImGuiToBackground() with { Camera = camera, CameraOffset = room.Pos };
+            var ctx = SpriteRenderCtx.Default().DrawImGuiToBackground() with { Camera = camera, CameraOffset = room?.Pos ?? mouse.ToVector2() };
             var offset = placement.PlacementHandler.GetPreviewSpritesOffset(EditorState, selection, pos, room!);
             SpriteBatchState prevState = default;
             if (offset is { }) {
