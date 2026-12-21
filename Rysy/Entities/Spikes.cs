@@ -5,89 +5,63 @@ using Rysy.Selections;
 namespace Rysy.Entities;
 
 [CustomEntity("spikesUp")]
-public sealed class SpikesUp : Entity, IPlaceable {
-    public override int Depth => -1;
-    public override bool ResizableX => true;
-
-    public override IEnumerable<ISprite> GetSprites() => SpikeHelper.GetSprites(this, SpikeHelper.Direction.Up, Attr("type", "default"));
-
-    public override Entity? TryFlipVertical() => CloneWith(pl => pl.Sid = "spikesDown");
-
-    public override Entity? TryRotate(RotationDirection dir) => CloneWith(pl => pl
-        .SwapWidthAndHeight()
-        .WithSid(dir == RotationDirection.Left ? "spikesLeft" : "spikesRight"));
-
-    public override ISelectionCollider GetMainSelection() => ISelectionCollider.FromRect(X, Y - 8, Width, 8);
-
-    public static FieldList GetFields() => new(new {
-        type = SpikeHelper.GetTypeField(),
-        attachToSolid = true,
-    });
-
-    public static PlacementList GetPlacements() => SpikeHelper.CreatePlacements(t => $"up_{t}");
-}
-
 [CustomEntity("spikesDown")]
-public sealed class SpikesDown : Entity, IPlaceable {
-    public override int Depth => -1;
-    public override bool ResizableX => true;
-
-    public override IEnumerable<ISprite> GetSprites() => SpikeHelper.GetSprites(this, SpikeHelper.Direction.Down, Attr("type", "default"));
-
-    public override Entity? TryFlipVertical() => CloneWith(pl => pl.Sid = "spikesUp");
-
-    public override Entity? TryRotate(RotationDirection dir) => CloneWith(pl => pl
-        .SwapWidthAndHeight()
-        .WithSid(dir == RotationDirection.Left ? "spikesRight" : "spikesLeft"));
-
-    public static FieldList GetFields() => new(new {
-        type = SpikeHelper.GetTypeField(),
-        attachToSolid = true,
-    });
-
-    public static PlacementList GetPlacements() => SpikeHelper.CreatePlacements(t => $"down_{t}");
-}
-
-[CustomEntity("spikesRight")]
-public sealed class SpikesRight : Entity, IPlaceable {
-    public override int Depth => -1;
-    public override bool ResizableY => true;
-
-    public override IEnumerable<ISprite> GetSprites() => SpikeHelper.GetSprites(this, SpikeHelper.Direction.Right, Attr("type", "default"));
-
-    public override Entity? TryFlipHorizontal() => CloneWith(pl => pl.Sid = "spikesLeft");
-
-    public override Entity? TryRotate(RotationDirection dir) => CloneWith(pl => pl
-        .SwapWidthAndHeight()
-        .WithSid(dir == RotationDirection.Left ? "spikesUp" : "spikesDown"));
-
-    public static FieldList GetFields() => new(new {
-        type = SpikeHelper.GetTypeField(),
-        attachToSolid = true,
-    });
-
-    public static PlacementList GetPlacements() => SpikeHelper.CreatePlacements(t => $"right_{t}");
-}
-
 [CustomEntity("spikesLeft")]
-public sealed class SpikesLeft : Entity, IPlaceable {
+[CustomEntity("spikesRight")]
+public sealed class Spikes : Entity, IMultiSidPlaceable {
     public override int Depth => -1;
-    public override bool ResizableY => true;
 
-    public override IEnumerable<ISprite> GetSprites() => SpikeHelper.GetSprites(this, SpikeHelper.Direction.Left, Attr("type", "default"));
+    public static SpikeHelper.Direction Direction(string sid) => sid switch {
+        "spikesDown" => SpikeHelper.Direction.Down,
+        "spikesLeft" => SpikeHelper.Direction.Left,
+        "spikesRight" => SpikeHelper.Direction.Right,
+        _ => SpikeHelper.Direction.Up,
+    };
 
-    public override Entity? TryFlipHorizontal() => CloneWith(pl => pl.Sid = "spikesRight");
+    public override bool ResizableX => Direction(Name) is SpikeHelper.Direction.Up or SpikeHelper.Direction.Down;
+    public override bool ResizableY => Direction(Name) is SpikeHelper.Direction.Left or SpikeHelper.Direction.Right;
 
-    public override Entity? TryRotate(RotationDirection dir) => CloneWith(pl => pl
-        .SwapWidthAndHeight()
-        .WithSid(dir == RotationDirection.Left ? "spikesDown" : "spikesUp"));
+    public override Entity? TryFlipHorizontal() => Direction(Name) switch {
+        SpikeHelper.Direction.Left => CloneWith(pl => pl.Sid = "spikesRight"),
+        SpikeHelper.Direction.Right => CloneWith(pl => pl.Sid = "spikesLeft"),
+        _ => null,
+    };
 
-    public override ISelectionCollider GetMainSelection() => ISelectionCollider.FromRect(X - 8, Y, 8, Height);
+    public override Entity? TryFlipVertical() => Direction(Name) switch {
+        SpikeHelper.Direction.Up => CloneWith(pl => pl.Sid = "spikesDown"),
+        SpikeHelper.Direction.Down => CloneWith(pl => pl.Sid = "spikesUp"),
+        _ => null,
+    };
 
-    public static FieldList GetFields() => new(new {
+    public override Entity? TryRotate(RotationDirection dir) => CloneWith(pl => pl.WithSid(dir.AddRotationTo(Direction(Name)) switch {
+        SpikeHelper.Direction.Up => "spikesUp",
+        SpikeHelper.Direction.Down => "spikesDown",
+        SpikeHelper.Direction.Left => "spikesLeft",
+        SpikeHelper.Direction.Right => "spikesRight",
+        _ => throw new NotImplementedException(),
+    }).SwapWidthAndHeight());
+
+    public override IEnumerable<ISprite> GetSprites()
+        => SpikeHelper.GetSprites(this, Direction(Name), Attr("type", "default"));
+
+    public override ISelectionCollider GetMainSelection()
+        => SpikeHelper.GetSelection(this, Direction(Name));
+
+    public static FieldList GetFields(string sid) => new(new {
         type = SpikeHelper.GetTypeField(),
         attachToSolid = true,
     });
 
-    public static PlacementList GetPlacements() => SpikeHelper.CreatePlacements(t => $"left_{t}");
+    public static PlacementList GetPlacements(string sid) {
+        var prefix = Direction(sid) switch {
+            SpikeHelper.Direction.Up => "up",
+            SpikeHelper.Direction.Down => "down",
+            SpikeHelper.Direction.Left => "left",
+            _ => "right",
+        };
+
+        var placements = SpikeHelper.CreatePlacements(t => $"{prefix}_{t}");
+        return placements;
+
+    }
 }
