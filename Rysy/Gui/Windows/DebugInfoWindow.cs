@@ -25,14 +25,26 @@ public class DebugInfoWindow : Window {
         ImGui.TextUnformatted($"FPS: {RysyState.CurrentFps}");
 
         if (ImGui.CollapsingHeader("Memory"u8)) {
-            ImGui.TextUnformatted($"RAM: {new NumberExt.Filesize(Process.GetCurrentProcess().WorkingSet64)}");
+            ImGuiManager.TextUnformatted($"Working set: {Process.GetCurrentProcess().WorkingSet64.ToFilesize()}");
+            var memoryInfo = GC.GetGCMemoryInfo();
+            ImGuiManager.TextUnformatted($"Heap Size: {memoryInfo.HeapSizeBytes.ToFilesize()}");
+            ImGuiManager.TextUnformatted($"GC Time: {memoryInfo.PauseTimePercentage}%");
             
             ImGui.SeparatorText("InternHelper"u8);
             RenderInternHelperInfo<int>();
             RenderInternHelperInfo<float>();
             
             ImGui.SeparatorText("Lua"u8);
-            ImGui.TextUnformatted($"Lua Heap Size: {new NumberExt.Filesize((long)LuaCtx.LuaHeapSize)}");
+            ImGuiManager.TextUnformatted($"Lua Heap Size: {LuaCtx.LuaHeapSize.ToFilesize()}");
+
+            ImGui.SeparatorText("Languages"u8);
+            foreach (var (name, lang) in LangRegistry.Languages)
+            {
+                ImGuiManager.TextUnformatted($"{name}: {lang.Translations.Count} entries, ~{(
+                    24 * lang.Translations.Count * 2 + // size of object headers + lengths for string objects
+                    sizeof(char) * lang.Translations.Sum(x => x.Key.Length + x.Value.Length)).ToFilesize()}" // size of strings
+                );
+            }
         }
 
 #if !FNA

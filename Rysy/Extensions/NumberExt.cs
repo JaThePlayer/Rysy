@@ -1,6 +1,7 @@
 ﻿using Rysy.Helpers;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Text.Unicode;
 
 namespace Rysy.Extensions;
 
@@ -142,11 +143,11 @@ public static class NumberExt {
     /// <summary>
     /// Formats a number into a filesize, like 1024 -> 1KB
     /// </summary>
-    public static Filesize ToFilesize(this long byteCount) {
-        return new Filesize(byteCount);
+    public static Filesize ToFilesize<T>(this T byteCount) where T : IBinaryInteger<T> {
+        return new Filesize(long.CreateTruncating(byteCount));
     }
 
-    public readonly struct Filesize : ISpanFormattable {
+    public readonly struct Filesize : ISpanFormattable, IUtf8SpanFormattable {
         private static readonly string[] FilesizeAbbreviations = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];  //Longs run out around EB
         
         public string UnitAbbreviation { get; }
@@ -187,6 +188,10 @@ public static class NumberExt {
         /// </summary>
         /// <returns></returns>
         public ReadOnlySpan<byte> ToSpanSharedU8() => Interpolator.TempU8($"{Value}{UnitAbbreviation}");
+
+        public bool TryFormat(Span<byte> utf8Destination, out int bytesWritten, ReadOnlySpan<char> format, IFormatProvider? provider) {
+           return Utf8.TryWrite(utf8Destination, provider, $"{Value}{UnitAbbreviation}", out bytesWritten);
+        }
     }
 
     /// <summary>
