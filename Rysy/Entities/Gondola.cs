@@ -18,6 +18,17 @@ public sealed class Gondola : Entity, IPlaceable {
             Origin = new(0f, 1f),
             Depth = 8998,
         };
+
+        var nodePos = Nodes![0].Pos;
+        var middlePos = Bool("active") ? Pos : nodePos;
+
+        yield return ISprite.Line(Pos.AddX(-84).AddY(-12), middlePos.AddY(-55), Color.Black) with {
+            Depth = 8999,
+        };
+
+        yield return ISprite.Line(middlePos.AddY(-55), nodePos.AddX(104).AddY(-108), Color.Black) with {
+            Depth = 8999,
+        };
     }
 
     public override IEnumerable<ISprite> GetNodeSprites(int nodeIndex) {
@@ -34,10 +45,10 @@ public sealed class Gondola : Entity, IPlaceable {
         };
     }
 
-    private IEnumerable<ISprite> GetGondolaSprites(Vector2 pos, bool hasLever) {
+    private IEnumerable<ISprite> GetGondolaSprites(Vector2 pos, bool isActive) {
         const float offsetY = -64f;
         var posOffset = pos + new Vector2(0, offsetY);
-        Color color = hasLever ? Color.White : (Color.White * 0.3f);
+        Color color = isActive ? Color.White : (Color.White * 0.3f);
 
 
         yield return ISprite.FromTexture(posOffset, "objects/gondola/front") with {
@@ -56,13 +67,15 @@ public sealed class Gondola : Entity, IPlaceable {
             Color = color,
         };
 
-        if (hasLever) {
+        if (isActive == Bool("active")) {
             yield return ISprite.FromTexture(posOffset, "objects/gondola/lever01") with {
                 Origin = new(0.5f, 0f),
                 Color = color,
             };
         }
     }
+
+    public override IEnumerable<ISprite> GetNodePathSprites() => NodePathTypes.None;
 
     public static FieldList GetFields() => new(new {
         active = true
