@@ -45,10 +45,10 @@ public sealed class Gondola : Entity, IPlaceable {
         };
     }
 
-    private IEnumerable<ISprite> GetGondolaSprites(Vector2 pos, bool isActive) {
+    private IEnumerable<ISprite> GetGondolaSprites(Vector2 pos, bool hasLever) {
         const float offsetY = -64f;
         var posOffset = pos + new Vector2(0, offsetY);
-        Color color = isActive ? Color.White : (Color.White * 0.3f);
+        Color color = hasLever ? Color.White : (Color.White * 0.3f);
 
 
         yield return ISprite.FromTexture(posOffset, "objects/gondola/front") with {
@@ -67,7 +67,7 @@ public sealed class Gondola : Entity, IPlaceable {
             Color = color,
         };
 
-        if (isActive == Bool("active")) {
+        if (hasLever == Bool("active")) {
             yield return ISprite.FromTexture(posOffset, "objects/gondola/lever01") with {
                 Origin = new(0.5f, 0f),
                 Color = color,
