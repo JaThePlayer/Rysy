@@ -76,9 +76,10 @@ public static class SpikeHelper {
         Sprite GetSprite(float pos, VirtTexture path, float rot, Vector2 off) {
             return ISprite.FromTexture(path) with {
                 Pos = offset + off + dir switch {
-                    Direction.Up or Direction.Down => new Vector2(pos, 0),
-                    Direction.Left => new(0, pos),
-                    _ => new(0, pos)
+                    Direction.Up => new Vector2(pos, 1),
+                    Direction.Down => new Vector2(pos, -1),
+                    Direction.Left => new(1, pos),
+                    _ => new(-1, pos)
                 },
                 Origin = origin,
                 Rotation = rot,
@@ -101,24 +102,24 @@ public static class SpikeHelper {
         };
 
         var (origin, offset) = (tentacle, dir) switch {
-            (true, Direction.Up) => (new Vector2(0.0f, 0.5f), new Vector2()),
-            (true, Direction.Down) => (new(1.0f, 0.5f), new()),
-            (true, Direction.Right) => (new(0f, 0.5f), new()),
-            (true, Direction.Left) => (new(1.0f, 0.5f), new()),
+            (true, Direction.Up) => (new Vector2(0.0f, 0.5f), new Vector2(0f, 1f)),
+            (true, Direction.Down) => (new(1.0f, 0.5f), new(0f, -1f)),
+            (true, Direction.Right) => (new(0f, 0.5f), new(-1f, 0f)),
+            (true, Direction.Left) => (new(1.0f, 0.5f), new(1f, 0f)),
 
-            (false, Direction.Up) => (new(0.5f, 1f), new(4f, 1f)),
+            (false, Direction.Up) => (new(0.5f, 1f), new(4f, 2f)),
             (false, Direction.Down) => (new(0.5f, 0f), new(4f, -1f)),
             (false, Direction.Right) => (new(0f, 0.5f), new(-1f, 4f)),
-            (false, Direction.Left) => (new(1f, 0.5f), new(1f, 4f)),
+            (false, Direction.Left) => (new(1f, 0.5f), new(2f, 4f)),
             (_, _) => (default, default)
         };
 
         if (triggerSpikes) {
             offset = dir switch {
-                Direction.Down => new Vector2(4, -5),
-                Direction.Left => new Vector2(5, 4),
-                Direction.Right => new Vector2(-5, 4),
-                _ => new Vector2(4, 5),
+                Direction.Down => new Vector2(4f, -5f),
+                Direction.Left => new(6f, 4f),
+                Direction.Right => new(-5f, 4f),
+                _ => new(4f, 6f),
             };
         }
 
@@ -165,9 +166,9 @@ public static class SpikeHelper {
     public static ISelectionCollider GetSelection(Entity entity, Direction dir) {
         return dir switch {
             Direction.Up => ISelectionCollider.FromRect(entity.X, entity.Y - 8, entity.Width, 8),
-            Direction.Down => ISelectionCollider.FromRect(entity.Rectangle),
+            Direction.Down => ISelectionCollider.FromRect(entity.X, entity.Y, entity.Width, 8),
             Direction.Left => ISelectionCollider.FromRect(entity.X - 8, entity.Y, 8, entity.Height),
-            Direction.Right => ISelectionCollider.FromRect(entity.Rectangle),
+            Direction.Right => ISelectionCollider.FromRect(entity.X, entity.Y, 8, entity.Height),
             _ => ISelectionCollider.FromRect(entity.Rectangle),
         };
     }
@@ -176,7 +177,8 @@ public static class SpikeHelper {
         "default",
         "outline",
         "cliffside",
-        "reflection"
+        "reflection",
+        "tentacles"
     }.Select(t => new Placement(typeToPlacementName(t), new {
         type = t
     }))
