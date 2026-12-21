@@ -32,8 +32,8 @@ public record struct RepeatingSprite : ISprite {
         if (ctx.Camera is { } cam && !cam.IsRectVisible(bounds.MovedBy(ctx.CameraOffset)))
             return;
 
-        // Modded, un-atlased textures can be rendered more efficiently if PointWrap is used.
-        if (vTexture is ModTexture && Gfx.GetCurrentBatchState().SamplerState == SamplerState.PointWrap) {
+        // Un-atlased textures can be rendered more efficiently if PointWrap is used.
+        if (!vTexture.IsAtlasPacked && Gfx.GetCurrentBatchState().SamplerState == SamplerState.PointWrap) {
             var clipRect = vTexture.ClipRect;
 
             clipRect.Width = bounds.Width;

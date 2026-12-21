@@ -15,6 +15,11 @@ public class VirtTexture : IDisposable {
     protected States State = States.Unloaded;
 
     public Vector2 DrawOffset { get; set; }
+
+    /// <summary>
+    /// Whether this texture is part of a larger atlas texture, and optimisations requiring the lack of atlas packing must be disabled.
+    /// </summary>
+    public virtual bool IsAtlasPacked => false;
     
     /// <summary>
     /// If the texture is already loaded, contains its ClipRect.

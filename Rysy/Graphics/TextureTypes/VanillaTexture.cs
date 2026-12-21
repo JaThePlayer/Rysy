@@ -6,6 +6,8 @@ internal sealed class VanillaTexture : UndisposableVirtTexture {
     public override int Width => W;
     public override int Height => H;
 
+    public override bool IsAtlasPacked => true;
+
     public override Rectangle GetSubtextureRect(int x, int y, int w, int h, out Vector2 drawOffset, Rectangle? clipRect = null) {
         drawOffset = default;
 

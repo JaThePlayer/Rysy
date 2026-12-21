@@ -27,6 +27,8 @@ public sealed class ModSubtexture : VirtTexture {
     public override int Width => RealWidth ?? _rect.Width;
     public override int Height => RealHeight ?? _rect.Height;
 
+    public override bool IsAtlasPacked => true;
+
     // Make sure we don't dispose the base texture, there could be different subtextures still!
 #pragma warning disable CA2215
     public override void Dispose() {
