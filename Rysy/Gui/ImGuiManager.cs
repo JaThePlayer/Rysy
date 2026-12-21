@@ -1378,6 +1378,7 @@ public static class ImGuiManager {
 
             ImGui.GetIO().BackendFlags |= ImGuiBackendFlags.HasMouseCursors;
             ImGui.GetIO().BackendFlags |= ImGuiBackendFlags.RendererHasTextures;
+            ImGui.GetIO().BackendFlags |= ImGuiBackendFlags.RendererHasVtxOffset;
             ImGui.GetIO().ConfigErrorRecoveryEnableAssert = false;
 
             _textures = new Dictionary<IntPtr, Texture2D>();
