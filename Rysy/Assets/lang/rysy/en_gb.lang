@@ -264,9 +264,9 @@ rysy.settings.fonts.fonts.tooltip=Comma-separated list of fonts to use.\nFonts a
 
 rysy.settings.themes.supplementaryTextRendering=Supplementary Text Display
 rysy.settings.themes.supplementaryTextRendering.tooltip=Some triggers display text below their name that shows their internal values.\nThis setting can change how it is displayed.
-rysy.settings.themes.supplementaryTextRendering.alignall=Align All Text
-rysy.settings.themes.supplementaryTextRendering.undermaintext=Under Main Text
-rysy.settings.themes.supplementaryTextRendering.norender=Don't Render
+rysy.settings.themes.supplementaryTextRendering.AlignAll=Align All Text
+rysy.settings.themes.supplementaryTextRendering.UnderMainText=Under Main Text
+rysy.settings.themes.supplementaryTextRendering.NoRender=Don't Render
 rysy.settings.themes.hiResTriggerText=High Resolution Trigger Text
 rysy.settings.themes.hiResTriggerText.tooltip=Whether the text for Triggers should be rendered using a high-resolution font.
 

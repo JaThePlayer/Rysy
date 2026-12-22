@@ -102,7 +102,7 @@ public record struct PicoTextRectSprite : ISprite {
         
         bool renderSupplementaryText = !string.IsNullOrEmpty(SupplementaryText)
                                        && ImGuiManager.Themes?.Current?.SupplementaryTextAlpha > 0
-                                       && Settings.Instance?.SupplementaryTextRendering != "norender";
+                                       && Settings.Instance.SupplementaryTextRendering != Settings.SupplementaryTextRenderModes.NoRender;
         float supplementarySizeX = 0;
         
         var y = topLeft.Y + (screenSize.Y - totalHeight) / 2f;
@@ -117,7 +117,7 @@ public record struct PicoTextRectSprite : ISprite {
 
             if (supplementarySizeX > screenSize.X)
                 renderSupplementaryText = false;
-            else if (Settings.Instance?.SupplementaryTextRendering == "alignall")
+            else if (Settings.Instance?.SupplementaryTextRendering == Settings.SupplementaryTextRenderModes.AlignAll)
                 y = topLeft.Y + (screenSize.Y - totalHeight - lineHeight) / 2f;
             else {
                 // 2 * scale seems to be a good margin for centering the text if need be

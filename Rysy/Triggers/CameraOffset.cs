@@ -13,5 +13,5 @@ public sealed class CameraOffset : Trigger, IPlaceable {
 
     public static PlacementList GetPlacements() => new("camera_offset");
 
-    public override string SupplementaryText => $"{EntityData.Float("cameraX"):0.###},{EntityData.Float("cameraY"):0.###}";
+    public override string SupplementaryText => $"{EntityData.Float("cameraX"):0.###}, {EntityData.Float("cameraY"):0.###}";
 }

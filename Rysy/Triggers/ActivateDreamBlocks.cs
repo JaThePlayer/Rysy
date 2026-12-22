@@ -16,5 +16,7 @@ public sealed class ActivateDreamBlocks : Trigger, IPlaceable {
         }
     ];
 
-    public override string Text => $"{(EntityData.Bool("activate") ? "A" : "Dea")}ctivate Dream Blocks";
+    public override string Text => (EntityData.Bool("activate", true) ?
+        "triggers.everest/activateDreamBlocksTrigger.triggerText.activate"
+        : "triggers.everest/activateDreamBlocksTrigger.triggerText.deactivate").Translate();
 }

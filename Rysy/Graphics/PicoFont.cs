@@ -157,12 +157,12 @@ public static class PicoFont {
 
         bool renderSupplementaryText = !supplementaryText.IsEmpty
                                        && ImGuiManager.Themes?.Current?.SupplementaryTextAlpha > 0
-                                       && Settings.Instance?.SupplementaryTextRendering != "norender";
+                                       && Settings.Instance?.SupplementaryTextRendering != Settings.SupplementaryTextRenderModes.NoRender;
 
         if (renderSupplementaryText) {
             if (supplementaryWidth > bounds.Width || mainHeight + suppplementaryHeight > bounds.Height)
                 renderSupplementaryText = false;
-            else if (Settings.Instance?.SupplementaryTextRendering == "alignall")
+            else if (Settings.Instance?.SupplementaryTextRendering == Settings.SupplementaryTextRenderModes.AlignAll)
                 mainTop = bounds.Center.Y - (mainHeight + suppplementaryHeight) / 2 + 0.5f * scale;
             else {
                 // the main text is always centered, except for if supplementary text can only fit by shifting the main text upward

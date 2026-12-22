@@ -10,5 +10,6 @@ public sealed class SpawnFacing : Trigger, IPlaceable {
 
     public static PlacementList GetPlacements() => new("spawn_facing");
 
-    public override string SupplementaryText => EntityData.Enum("facing", CelesteEnums.SpawnFacings.Right).ToString();
+    public override string SupplementaryText => EntityData.Enum("facing", CelesteEnums.SpawnFacings.Right)
+        .TranslateOrHumanize("triggers.spawnFacingTrigger.supplementaryText");
 }

@@ -272,13 +272,9 @@ public sealed class SettingsWindow : Window {
                 Settings.Instance.Save();
             }
         }
-
-        ReadOnlyList<string> supplementaryTextRenderModes = new(["alignall", "undermaintext", "norender"]);
-        string supplementaryTextRenderMode = supplementaryTextRenderModes.FirstOrDefault(x => x == Settings.Instance.SupplementaryTextRendering, "alignall");
-        if (ImGuiManager.Combo("rysy.settings.themes.supplementaryTextRendering".Translate(),
-                ref supplementaryTextRenderMode, supplementaryTextRenderModes,
-                r => new Searchable(r.TranslateOrHumanize("rysy.settings.themes.supplementaryTextRendering")))
-            .WithTranslatedTooltip("rysy.settings.themes.supplementaryTextRendering.tooltip"))
+        
+        Settings.SupplementaryTextRenderModes supplementaryTextRenderMode = Settings.Instance.SupplementaryTextRendering;
+        if (ImGuiManager.EnumComboTranslated("rysy.settings.themes.supplementaryTextRendering", ref supplementaryTextRenderMode))
         {
             Settings.Instance.SupplementaryTextRendering = supplementaryTextRenderMode;
             Settings.Instance.Save();

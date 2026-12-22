@@ -10,5 +10,6 @@ public sealed class Wind : Trigger, IPlaceable {
 
     public static PlacementList GetPlacements() => new("wind");
 
-    public override string SupplementaryText => EntityData.Enum("pattern", CelesteEnums.WindPatterns.None).ToString();
+    public override string SupplementaryText => EntityData.Enum("pattern", CelesteEnums.WindPatterns.None)
+        .TranslateOrHumanize("triggers.windTrigger.supplementaryText");
 }

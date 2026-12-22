@@ -130,6 +130,12 @@ public sealed partial class Settings : IHasJsonCtx<Settings>, ISignalEmitter, IS
         this.Emit(new SettingsChanged<T>(this, name, old, newValue));
     }
     
+    public enum SupplementaryTextRenderModes {
+        AlignAll,
+        UnderMainText,
+        NoRender
+    }
+    
     #region Serialized
     /// <summary>
     /// Last used version of rysy, used for migrating to new versions.
@@ -179,8 +185,8 @@ public sealed partial class Settings : IHasJsonCtx<Settings>, ISignalEmitter, IS
         get;
         set => Change(nameof(TriggerFontScale), ref field, value);
     } = 0.5f;
-
-    public string SupplementaryTextRendering { get; set; } = "alignall";
+    
+    public SupplementaryTextRenderModes SupplementaryTextRendering { get; set; } = SupplementaryTextRenderModes.AlignAll;
     
     public Dictionary<string, string> Hotkeys { get; set; } = new();
 

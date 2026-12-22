@@ -17,5 +17,6 @@ public sealed class Oshiro : Trigger, IPlaceable {
         })
     };
 
-    public override string SupplementaryText => EntityData.Bool("state") ? "Spawn" : "Leave";
+    public override string SupplementaryText => (EntityData.Bool("state") ? "spawn" : "leave")
+        .TranslateOrHumanize("triggers.oshiroTrigger.supplementaryText");
 }
