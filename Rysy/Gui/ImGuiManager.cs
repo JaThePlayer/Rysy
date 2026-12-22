@@ -1362,14 +1362,17 @@ public static class ImGuiManager {
 
         public ImGuiRenderer() {
             // ImGui.NET doesn't expose the dock builder API, but we can just ship the ini file...
-            if (!File.Exists("imgui.ini")) {
+            var imguiIniLocation = $"{RysyPlatform.Current.GetSaveLocation()}/imgui.ini";
+            
+            if (!File.Exists(imguiIniLocation)) {
                 RysyPlatform.Current.GetRysyFilesystem().TryOpenFile("default_imgui.ini", s => {
-                   using var fs = File.Open("imgui.ini", FileMode.Create);
+                   using var fs = File.Open(imguiIniLocation, FileMode.Create);
                    s.CopyTo(fs);
                 });
             }
 
             var ctx = ImGui.CreateContext();
+            ctx.IO.IniFilename = (byte*)Marshal.StringToCoTaskMemUTF8(imguiIniLocation);
             ImGui.SetCurrentContext(ctx);
 
             EnableDocking();
