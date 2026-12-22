@@ -31,10 +31,16 @@ jobs:
         uses: DeterminateSystems/nix-installer-action@main
 
       - name: Restore NuGet packages
-        run: dotnet restore Rysy/Rysy.csproj --packages out
+        run: dotnet restore --packages out
 
       - name: Generate deps.json
-        run: nix run nixpkgs#nuget-to-json out > nix/deps.json
+        run: |
+            nix run nixpkgs#nuget-to-json out \
+            | jq '[.[] | select(
+                .pname != "Microsoft.AspNetCore.App.Ref" and
+                .pname != "Microsoft.NETCore.App.Ref" and
+                .pname != "Microsoft.WindowsDesktop.App.Ref"
+            )]' > nix/deps.json
 
       - name: Create pull request
         uses: peter-evans/create-pull-request@v7

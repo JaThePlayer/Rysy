@@ -47,12 +47,7 @@
         csproj = builtins.readFile ./Rysy/Rysy.csproj;
         versionMatch = builtins.match ".*<Version>([^<]+)</Version>.*" csproj;
         version = if versionMatch != null then builtins.head versionMatch else "0.0.0";
-      in pkgs.buildDotnetModule.override ({
-        # prevent SDK packages warning
-        addNuGetDeps = pkgs.dotnetCorePackages.addNuGetDeps.override {
-          fetchNupkg = pkgs.dotnetCorePackages.fetchNupkg.override { allowSdkPackages = true; };
-        };
-      }) rec {
+      in pkgs.buildDotnetModule rec {
         pname = "rysy";
         inherit version;
 
