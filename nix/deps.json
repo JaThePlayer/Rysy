@@ -80,11 +80,6 @@
     "hash": "sha256-lUdjtLzSxAI0BEMdIgEc3fZ/VR8NO0gKSs1k6mgy6zU="
   },
   {
-    "pname": "Microsoft.AspNetCore.App.Ref",
-    "version": "8.0.33",
-    "hash": "sha256-eC4NCkKUEA2AaRlfi447UrGstFKy85zx3j17NMTdcHw="
-  },
-  {
     "pname": "Microsoft.Build.Framework",
     "version": "15.1.548",
     "hash": "sha256-0U6XANGftKOS9Owx1x8hOe5GOdqx2uwQwuAsVHw297g="
@@ -118,11 +113,6 @@
     "pname": "Microsoft.CodeAnalysis.Scripting.Common",
     "version": "5.0.0",
     "hash": "sha256-cNKFc/VwWgEPWCxTXw++lSwE3zGlcayzRtsJbJ5kIa4="
-  },
-  {
-    "pname": "Microsoft.NETCore.App.Ref",
-    "version": "8.0.33",
-    "hash": "sha256-FU1+KthdcxBhoVP23AsUofPQXeB5BUdXH2q/PFVuZC4="
   },
   {
     "pname": "Microsoft.NETCore.Platforms",
@@ -476,7 +466,7 @@
   },
   {
     "pname": "YamlDotNet",
-    "version": "16.3.0",
-    "hash": "sha256-4Gi8wSQ8Rsi/3+LyegJr//A83nxn2fN8LN1wvSSp39Q="
+    "version": "18.1.2",
+    "hash": "sha256-lurr95Z1uKE+bErdheH6HjJ62ulQrO7cwAj9RtcNM88="
   }
 ]
