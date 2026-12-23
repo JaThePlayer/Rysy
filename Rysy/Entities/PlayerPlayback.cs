@@ -7,7 +7,7 @@ namespace Rysy.Entities;
 [CustomEntity("playbackTutorial")]
 public sealed class PlayerPlayback : SpriteEntity, IPlaceable {
     public override int Depth => Depths.Above;
-    public override string TexturePath => "characters/player/sitDown00";
+    public override string TexturePath => "characters/player_playback/sitDown00";
     public override Vector2 Origin => new(.5f, 1f);
 
     public override Color Color => Color.Red;
