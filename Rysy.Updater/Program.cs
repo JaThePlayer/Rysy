@@ -49,8 +49,9 @@ async Task ExtractZipAndRunRysy(string s)
     {
         await using var zip = await ZipArchive.CreateAsync(File.Open(s, FileMode.Open, FileAccess.ReadWrite), ZipArchiveMode.Update, false, null);
         // We can't extract the updater since its executable is locked now, so it has already been extracted before Rysy closed.
-        var updaterFileName = OperatingSystem.IsWindows() ? "Rysy.Updater.exe" : "Rysy.Updater";
-        zip.GetEntry(updaterFileName)?.Delete();
+        foreach (var updaterZipEntry in zip.Entries.Where(x => x.FullName.StartsWith("Rysy.Updater", StringComparison.Ordinal))) {
+            updaterZipEntry.Delete();
+        }
 
         await zip.ExtractToDirectoryAsync(dir, overwriteFiles: true);
     }

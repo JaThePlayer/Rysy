@@ -73,7 +73,8 @@ internal sealed class UpdateChecker : SceneComponent {
             return;
         }
         
-        Scene?.AddWindow(new UpdateNotificationWindow(latestRelease, asset));
+        if (Settings.Instance.SkippedAutoUpdateVersion is not { } skipped || skipped < latestVersion)
+            Scene?.AddWindow(new UpdateNotificationWindow(latestRelease, asset, latestVersion));
     }
     
     private static string? GetReleaseOsSpecificPrefix()
@@ -91,11 +92,13 @@ internal sealed class UpdateChecker : SceneComponent {
     private sealed class UpdateNotificationWindow : Window {
         private readonly GitHubRelease _latestRelease;
         private readonly GitHubAsset _asset;
+        private readonly Version _newVersion;
         private readonly MarkdownObject? _description;
 
-        public UpdateNotificationWindow(GitHubRelease latestRelease, GitHubAsset asset) : base("rysy.windows.updatechecker", new GuiSize(80, 16).CalculateWindowSize(true)) {
+        public UpdateNotificationWindow(GitHubRelease latestRelease, GitHubAsset asset, Version newVersion) : base("rysy.windows.updatechecker", new GuiSize(80, 16).CalculateWindowSize(true)) {
             _latestRelease = latestRelease;
             _asset = asset;
+            _newVersion = newVersion;
             if (_latestRelease.Description is {} description)
                 _description = Markdig.Markdown.Parse(description, ImGuiMarkdown.MarkdownPipeline);
         }
@@ -115,6 +118,12 @@ internal sealed class UpdateChecker : SceneComponent {
             ImGui.SameLine();
             
             if (ImGuiManager.TranslatedButton("rysy.windows.updatechecker.remindMeLater")) {
+                RemoveSelf();
+            }
+
+            if (Settings.Instance is {} settings && ImGuiManager.TranslatedButton("rysy.windows.updatechecker.skipThisVersion")) {
+                settings.SkippedAutoUpdateVersion = _newVersion;
+                settings.Save();
                 RemoveSelf();
             }
         }
@@ -140,9 +149,11 @@ internal sealed class UpdateChecker : SceneComponent {
                 var zipStream = File.Open(zipFilePath, FileMode.Open);
                 await using var zip = await ZipArchive.CreateAsync(zipStream, ZipArchiveMode.Read, false, null);
 
-                if (zip.GetEntry(updaterExecutableFilename) is { } updaterEntry) {
-                    await using var updaterStream = await updaterEntry.OpenAsync();
-                    await using var updaterFileStream = File.Open(updaterExecutableFile, FileMode.Create);
+                // Extract all updater-related files from the zip here, as the files will get locked by running the updater later.
+                foreach (var updaterZipEntry in zip.Entries.Where(x => x.FullName.StartsWith("Rysy.Updater", StringComparison.Ordinal)))
+                {
+                    await using var updaterStream = await updaterZipEntry.OpenAsync();
+                    await using var updaterFileStream = File.Open(Path.Combine(dir, updaterZipEntry.FullName), FileMode.Create);
 
                     await updaterStream.CopyToAsync(updaterFileStream);
                     await updaterFileStream.FlushAsync();

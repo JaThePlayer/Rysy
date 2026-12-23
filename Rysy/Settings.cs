@@ -132,9 +132,14 @@ public sealed partial class Settings : IHasJsonCtx<Settings>, ISignalEmitter, IS
     
     #region Serialized
     /// <summary>
-    /// Last used version of rysy, used for migrating to new versions.
+    /// Last used version of Rysy, used for migrating to new versions.
     /// </summary>
     public Version LastVersion { get; set; } = RysyEngine.Version;
+
+    /// <summary>
+    /// The latest version of Rysy that the user decided to opt-out of updating to.
+    /// </summary>
+    public Version? SkippedAutoUpdateVersion { get; set; }
     
     public string Profile { get; set; } = "";
 
