@@ -102,7 +102,19 @@ public static partial class LuaExt {
     {
         public void LoadStringWithSelene(string str, string? chunkName = null) {
             string code;
+            chunkName = GetChunkName(chunkName ?? str.TrimBeyondLength(64));
             if (LuaCtx.SeleneLoaded) {
+                // Most code does not need Selene syntax.
+                // We'll try to load the code without running it through Selene first,
+                // and retry with Selene in case of a syntax error.
+                // Saves a few seconds of load time on an install with a reasonably large amount of code mods.
+                var stPreSelene = lua.LoadString(str, chunkName);
+                if (stPreSelene == LuaStatus.OK)
+                    return;
+                if (stPreSelene != LuaStatus.ErrSyntax)
+                    throw new LuaException(lua);
+                lua.Pop(1); // Pop the error message
+
                 lua.GetGlobal("selene"u8);
                 var seleneLoc = lua.GetTop();
                 lua.PushString("parse"u8);
@@ -117,7 +129,7 @@ public static partial class LuaExt {
                 code = str;
             }
 
-            var st = lua.LoadString(code, GetChunkName(chunkName ?? str.TrimBeyondLength(64)));
+            var st = lua.LoadString(code, chunkName);
             if (st != LuaStatus.OK) {
                 throw new LuaException(lua);
             }
@@ -157,7 +169,9 @@ public static partial class LuaExt {
         /// Calls <see cref="LoadStringWithSelene(Lua, string, string?)"/> with <paramref name="code"/> and <paramref name="chunkName"/>, then calls <see cref="PCallThrowIfError(Lua, int, int)"/>
         /// </summary>
         public void PCallStringThrowIfError(string code, string? chunkName = null, int arguments = 0, int results = 0) {
+            //using (_ = new ScopedStopwatch($"PCallStringThrowIfError.Selene[{chunkName}]"))
             lua.LoadStringWithSelene(code, chunkName);
+            //using (_ = new ScopedStopwatch($"PCallStringThrowIfError.Invoke[{chunkName}]"))
             lua.PCallThrowIfError(arguments, results);
         }
 
