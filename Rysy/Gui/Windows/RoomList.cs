@@ -129,7 +129,7 @@ public sealed class RoomList : LongStandingWindow {
                 }
 
                 if (ImGui.MenuItem("To Clipboard as JSON")) {
-                    ImGui.SetClipboardText(room.Pack().ToJson());
+                    Input.Clipboard.SetAsJson(room.Pack());
                 }
                 ImGui.EndPopup();
             }
