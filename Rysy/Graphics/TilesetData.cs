@@ -10,6 +10,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using System.Xml;
 using Rysy.Layers;
+using Rysy.LuaSupport;
 
 namespace Rysy.Graphics;
 
@@ -141,7 +142,7 @@ public sealed class TilesetMask {
 /// </summary>
 public sealed record TilesetSet(TilesetMask Mask, AutotiledSprite[] Tiles);
 
-public sealed class TilesetData : IXmlBackedEntityData {
+public sealed class TilesetData : IXmlBackedEntityData, ILuaWrapper {
     public string Filename;
 
     public char Id { get; set; }
@@ -417,6 +418,58 @@ public sealed class TilesetData : IXmlBackedEntityData {
         _preview = null;
        // _fakeData = null;
         _fastTileDataToTiles.Clear();
+    }
+
+    public int LuaIndex(Lua lua, long key) {
+        return 0;
+    }
+
+    public int LuaIndex(Lua lua, ReadOnlySpan<char> key) {
+        /*
+        ---@class TilesetMask
+        ---@field mask Matrix
+        ---@field quads [number, number][]
+        ---@field sprites string
+        ---@field tilesMask number
+        ---@field ignoresMask number
+
+        ---@class Tileset
+        ---@field id string
+        ---@field displayName string
+        ---@field path string
+        ---@field padding [number, number][]
+        ---@field hasPadding boolean
+        ---@field center [number, number][]
+        ---@field hasCenter boolean
+        ---@field masks TilesetMask[]
+        ---@field ignores { [string]: nil | true }
+        ---@field ignoreExceptions { [string]: nil | true }
+        ---@field scanWidth number
+        ---@field scanHeight number
+        ---@field customScanSize boolean
+        */
+        switch (key) {
+            case "id":
+                lua.PushString(Id.ToString());
+                return 1;
+            case "displayName":
+                lua.PushString(GetDisplayName());
+                return 1;
+            case "path":
+                lua.PushString(Filename);
+                return 1;
+            case "scanWidth":
+                lua.PushInteger(ScanWidth);
+                return 1;
+            case "scanHeight":
+                lua.PushInteger(ScanHeight);
+                return 1;
+            case "customScanSize":
+                lua.PushBoolean(ScanWidth != 3 || ScanHeight != 3);
+                return 1;
+            default:
+                return 0;
+        }
     }
 }
 

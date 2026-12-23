@@ -16,18 +16,33 @@ local decalHandler = require("decals")
 
 local celesteRender = {}
 
---[[
-local autotiler = require("autotiler")
-local fileLocations = require("file_locations")
-local tilesetFileFg = utils.joinpath(fileLocations.getCelesteDir(), "Content", "Graphics", "ForegroundTiles.xml")
-local tilesetFileBg = utils.joinpath(fileLocations.getCelesteDir(), "Content", "Graphics", "BackgroundTiles.xml")
+_RYSY_celeste_render_getTileset = _RYSY_celeste_render_getTileset
+_RYSY_celeste_render_getAllTilesetIds = _RYSY_celeste_render_getAllTilesetIds
 
-celesteRender.tilesMetaFgVanilla = autotiler.loadTilesetXML(tilesetFileFg)
-celesteRender.tilesMetaBgVanilla = autotiler.loadTilesetXML(tilesetFileBg)
+local tilesMetaMt = {
+	__index = function (self, key)
+		return _RYSY_celeste_render_getTileset(rawget(self, "_t"), key)
+	end,
+	__pairs = function (self)
+        local registered = _RYSY_celeste_render_getAllTilesetIds(rawget(self, "_t"))
+        print("__pairs", self, rawget(self, "_t"), registered, #registered)
+        local i = 0
 
-celesteRender.tilesMetaFg = celesteRender.tilesMetaFgVanilla
-celesteRender.tilesMetaBg = celesteRender.tilesMetaBgVanilla
-]]
+	    return function(self, lastIdx)
+            i = i + 1
+            local id = registered[i]
+            if not id then return nil end
+
+            return id, _RYSY_celeste_render_getTileset(rawget(self, "_t"), id)
+	    end, self, nil
+	end
+}
+
+celesteRender.tilesMetaFgVanilla = setmetatable({_t = "fg"}, tilesMetaMt)
+celesteRender.tilesMetaBgVanilla = setmetatable({_t = "bg"}, tilesMetaMt)
+celesteRender.tilesMetaFg = setmetatable({_t = "fg"}, tilesMetaMt)
+celesteRender.tilesMetaBg = setmetatable({_t = "bg"}, tilesMetaMt)
+
 celesteRender.tilesSpriteMetaCache = {}
 celesteRender.tilesSceneryMetaCache = {}
 

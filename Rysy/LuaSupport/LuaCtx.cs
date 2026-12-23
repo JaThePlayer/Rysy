@@ -704,6 +704,53 @@ public class LuaCtx {
 
             return 0;
         });
+
+        lua.Register("_RYSY_celeste_render_getTileset", static s => {
+            var lua = Lua.FromIntPtr(s);
+            var layer = lua.FastToString(1);
+            var id = lua.FastToString(2);
+
+            var autotiler = layer switch {
+                "fg" => EditorState.Current?.Map?.FgAutotiler,
+                _ => EditorState.Current?.Map?.BgAutotiler
+            };
+
+            if (autotiler is null || id is not [var tilesetId, ..] || autotiler.GetTilesetData(tilesetId) is not { } tileset) {
+                lua.PushNil();
+                return 1;
+            }
+
+            lua.PushWrapper(tileset);
+            return 1;
+        });
+
+        lua.Register("_RYSY_celeste_render_getAllTilesetIds", static s => {
+            var lua = Lua.FromIntPtr(s);
+            var layer = lua.FastToString(1);
+
+            var autotiler = layer switch {
+                "fg" => EditorState.Current?.Map?.FgAutotiler,
+                _ => EditorState.Current?.Map?.BgAutotiler
+            };//
+
+            if (autotiler is null) {
+                lua.CreateTable(0, 0);
+                return 1;
+            }
+
+            lua.CreateTable(autotiler.Tilesets.Count, 0);
+            var t = lua.GetTop();
+            var i = 0;
+            foreach (var (id, _) in autotiler.Tilesets)
+            {
+                lua.PushInteger(i + 1);
+                lua.PushString(id.ToString());
+                lua.SetTable(t);
+                i++;
+            }
+
+            return 1;
+        });
         
         lua.PCallStringThrowIfError("""
             local orig_table_shallowcopy = table.shallowcopy
