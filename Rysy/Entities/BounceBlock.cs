@@ -12,7 +12,7 @@ public class BounceBlock : Entity, ISolid, IPlaceable {
 
         yield return ISprite.NineSliceFromTexture(Rectangle, isIce ? "objects/BumpBlockNew/ice00" : "objects/BumpBlockNew/fire00");
 
-        yield return ISprite.FromTexture(Center, isIce ? "objects/BumpBlockNew/ice_center00" : "objects/BumpBlockNew/fire_center00").Centered();
+        yield return ISprite.FromTexture(Center, isIce ? "objects/BumpBlockNew/ice_center08" : "objects/BumpBlockNew/fire_center00").Centered();
     }
 
     public override bool ResizableX => true;
