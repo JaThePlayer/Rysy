@@ -63,6 +63,11 @@ public class DreamBlock : Entity, ISolid, IPlaceable {
         
         yield return ISprite.OutlinedRect(Pos, Width, Height, Color.Transparent, OutlineColor);
         yield return ISprite.OutlinedRect(Pos + Vector2.One, Width - 2, Height - 2, Color.Transparent, FillColor);
+
+        yield return ISprite.Point(Pos + new Vector2(1, 1), OutlineColor);
+        yield return ISprite.Point(Pos + new Vector2(Width - 2, 1), OutlineColor);
+        yield return ISprite.Point(Pos + new Vector2(1, Height - 2), OutlineColor);
+        yield return ISprite.Point(Pos + new Vector2(Width - 2, Height - 2), OutlineColor);
     }
 
     public static PlacementList GetPlacements() => [
