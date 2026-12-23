@@ -26,19 +26,15 @@ public sealed class LonnStylePlugin {
     public Func<Style, bool> GetCanForeground { get; private set; }
     public Func<Style, bool> GetCanBackground { get; private set; }
 
-    public record struct LuaStackHolder(LonnStylePlugin Plugin, int Amt) : IDisposable {
+    public record struct LuaStackHolder(LonnStylePlugin Plugin, int Amt, int StartLoc) : IDisposable {
         public void Dispose() {
             if (Plugin is null)
                 return;
 
             var lua = Plugin.LuaCtx.Lua;
-
-            if (lua.GetTop() < Amt) {
-                Console.WriteLine("SKIPPING");
-                return;
-            }
-
-            lua.Pop(Amt);
+            var toPop = lua.GetTop() - StartLoc;
+            if (toPop > 0)
+                lua.Pop(toPop);
 
             Plugin.StackHolder = null;
         }
@@ -63,7 +59,7 @@ public sealed class LonnStylePlugin {
 
             StackLoc = lua.GetTop();
 
-            using var holder = new LuaStackHolder(this, 1);
+            using var holder = new LuaStackHolder(this, 2, lua.GetTop());
 
             return cb(this);
         }
@@ -97,6 +93,12 @@ public sealed class LonnStylePlugin {
 
         plugin.Name = lua.PeekTableStringValue(top, "name"u8) ?? throw new Exception("Name isn't a string!");
 
+        lua.GetGlobal("_RYSY_styles");
+        var entitiesTableLoc = lua.GetTop();
+        lua.PushCopy(top);
+        lua.SetField(entitiesTableLoc, plugin.Name);
+        lua.Pop(1);
+
         plugin.GetAssociatedMods = NullConstOrGetter_Style(plugin, "associatedMods"u8,
             def: (List<string>)null!,
             funcGetter: (lua, top) => lua.ToList<string>(top));
@@ -120,7 +122,7 @@ public sealed class LonnStylePlugin {
             case LuaType.Function:
                 plugin.DefaultData = (style) => {
                     return plugin.PushToStack((plugin) => {
-                        var type = lua.GetTable(plugin.StackLoc, "defaultData"u8);
+                        var type = lua.GetTable(plugin.StackLoc, "defaultData");
 
                         if (type != LuaType.Function) {
                             lua.Pop(1);
@@ -132,7 +134,6 @@ public sealed class LonnStylePlugin {
 
                             return dict;
                         }) ?? new();
-                        lua.Pop(1);
 
                         return fields;
                     });
@@ -254,12 +255,6 @@ public sealed class LonnStylePlugin {
                 break;
             }
         }
-        lua.Pop(1);
-        
-        lua.GetGlobal("_RYSY_styles");
-        var entitiesTableLoc = lua.GetTop();
-        lua.PushCopy(top);
-        lua.SetField(entitiesTableLoc, plugin.Name);
         lua.Pop(1);
 
         return plugin;

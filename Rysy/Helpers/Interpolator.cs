@@ -183,7 +183,9 @@ public sealed class Interpolator {
         
         public void AppendLiteral(ReadOnlySpan<byte> data)
         {
-            
+            if (data.IsEmpty)
+                return;
+
             if (data.Length > CapacityLeft)
             {
                 Expand(Data.Length + data.Length);
@@ -194,6 +196,9 @@ public sealed class Interpolator {
         }
         
         public void AppendLiteral(ReadOnlySpan<char> data) {
+            if (data.IsEmpty)
+                return;
+
             int written;
             while (System.Text.Unicode.Utf8.FromUtf16(data, RemainingSpan(), out _, out written) is OperationStatus.DestinationTooSmall) {
                 Expand(Data.Length * 2);

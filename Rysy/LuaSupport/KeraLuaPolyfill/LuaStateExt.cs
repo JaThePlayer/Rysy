@@ -292,6 +292,9 @@ public static class LuaStateExt {
         public LuaStatus LoadString(string code, string chunkName) {
             unsafe
             {
+                if (code == "")
+                    return LuaImports.luaL_loadbufferx(lua, null, (nuint)0, chunkName, null);
+
                 var codeUtf8 = Interpolator.Utf8($"{code}");
                 fixed (byte* codePtr = &codeUtf8[0])
                     return LuaImports.luaL_loadbufferx(lua, codePtr, (nuint)codeUtf8.Length, chunkName, null);

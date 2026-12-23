@@ -146,7 +146,7 @@ public static partial class Fields {
     /// <param name="previewAnimation">Animation name to use for creating the preview in the dropdown.</param>
     public static PathField SpriteBankPath(string def, [StringSyntax(StringSyntaxAttribute.Regex)] string regex,
         Func<FoundPath, string>? captureConverter = null, string? previewAnimation = null) {
-        var field = new PathField(def, EditorState.Current?.Map?.Sprites!, regex, captureConverter).AllowEdits();
+        var field = new PathField(def, EditorState.Current?.Map?.Sprites, regex, captureConverter).AllowEdits();
 
         if (previewAnimation is { }) {
             field.PreviewSpriteGetter = (path) => ISprite.FromSpriteBank(default, path.Path, previewAnimation);
