@@ -12,6 +12,11 @@ public abstract class SpriteEntity : Entity {
     /// The color to use to render the outline. If the color is fully transparent (the default), the outline will not be drawn.
     /// </summary>
     public virtual Color OutlineColor => default;
+    
+    /// <summary>
+    /// Renders the outline from <see cref="OutlineColor"/> in 8 directions rather than 4.
+    /// </summary>
+    public virtual bool OutlineThick => false;
 
     /// <summary>
     /// The path to the texture used to render this entity.
@@ -51,6 +56,7 @@ public abstract class SpriteEntity : Entity {
         return ISprite.FromTexture(Pos + Offset, texturePath) with {
             Origin = Origin,
             OutlineColor = OutlineColor,
+            OutlineThick = OutlineThick,
             Color = Color,
             Rotation = Rotation,
             Scale = Scale,
