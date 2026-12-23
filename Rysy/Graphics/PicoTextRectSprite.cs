@@ -188,7 +188,7 @@ public record struct PicoTextRectSprite : ISprite {
 
         if (renderSupplementaryText) {
             float x = topLeft.X + (screenSize.X - supplementarySizeX) / 2f;
-            float alpha = ImGuiManager.Themes?.Current?.SupplementaryTextAlpha ?? 0.7f;
+            float alpha = ImGuiManager.Themes?.Current?.SupplementaryTextAlpha ?? 0.8f;
             
             if (OutlineColor != default) {
                 // bring the main text 50% closer to 1 in alpha, because low opacity text looks bad on top of an outline
@@ -228,7 +228,7 @@ public record struct PicoTextRectSprite : ISprite {
                 font.Handle,
                 fontSize,
                 new NumVector2(topLeft.X + (screenSize.X - supplementarySizeX) / 2f, y) + cursorOffset,
-                (Color * alpha).PackedValue,
+                new Color(Color.R * alpha / 255f, Color.G * alpha / 255f, Color.B * alpha / 255f).PackedValue,
                 SupplementaryText
             );
         }

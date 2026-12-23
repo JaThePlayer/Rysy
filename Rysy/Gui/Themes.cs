@@ -221,7 +221,7 @@ public sealed class Theme {
 
     public float SupplementaryTextAlpha { get;
         set => field = MathF.Max(0f, MathF.Min(1f, value));
-    } = 0.7f;
+    } = 0.8f;
 
     public void Apply() {
         ImGuiStyle.Apply();
