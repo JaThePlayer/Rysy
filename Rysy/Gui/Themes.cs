@@ -219,6 +219,10 @@ public sealed class Theme {
         [TriggerCategories.Visual] = Color.MediumPurple
     };
 
+    public float SupplementaryTextAlpha { get;
+        set => field = MathF.Max(0f, MathF.Min(1f, value));
+    } = 0.7f;
+
     public void Apply() {
         ImGuiStyle.Apply();
     }
@@ -228,7 +232,8 @@ public sealed class Theme {
     public static Theme CreateFromCurrent(Theme current) {
         var theme = new Theme {
             ImGuiStyle = ImGuiStyleData.CreateFromCurrent(current),
-            TriggerCategoryColors = current.TriggerCategoryColors.ToDictionary()
+            TriggerCategoryColors = current.TriggerCategoryColors.ToDictionary(),
+            SupplementaryTextAlpha = current.SupplementaryTextAlpha
         };
 
         return theme;
@@ -322,7 +327,7 @@ public sealed class Theme {
         public float TreeLinesRounding { get; set; }
 
         public ImGuiDir ColorButtonPosition { get; set; }
-
+        
         public NumVector2 ButtonTextAlign { get; set; }
 
         public NumVector2 SelectableTextAlign { get; set; }

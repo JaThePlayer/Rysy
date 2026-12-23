@@ -1,4 +1,6 @@
-﻿namespace Rysy.Triggers;
+﻿using Rysy.Helpers;
+
+namespace Rysy.Triggers;
 
 [CustomEntity("everest/activateDreamBlocksTrigger")]
 public sealed class ActivateDreamBlocks : Trigger, IPlaceable {
@@ -13,4 +15,8 @@ public sealed class ActivateDreamBlocks : Trigger, IPlaceable {
             AlternativeNames = [ "activate_space_jam" ]
         }
     ];
+
+    public override string Text => (EntityData.Bool("activate", true) ?
+        "triggers.everest/activateDreamBlocksTrigger.triggerText.activate"
+        : "triggers.everest/activateDreamBlocksTrigger.triggerText.deactivate").Translate();
 }

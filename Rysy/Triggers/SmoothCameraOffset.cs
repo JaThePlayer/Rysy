@@ -18,4 +18,6 @@ public sealed class SmoothCameraOffset : Trigger, IPlaceable {
     });
 
     public static PlacementList GetPlacements() => new("smooth_camera");
+    
+    public override string SupplementaryText => $"{EntityData.Float("offsetXFrom"):0.###}, {EntityData.Float("offsetYFrom"):0.###} - {EntityData.Float("offsetXTo"):0.###}, {EntityData.Float("offsetYTo"):0.###}";
 }

@@ -147,7 +147,7 @@ public sealed class SettingsWindow : Window {
             if (ImGuiManager.Combo("rysy.settings.general.defaultTool".Translate(),
                     ref defaultTool,
                     toolList,
-                    tool => tool.Searchable)) {
+                    tool => tool.Searchable).WithTranslatedTooltip("rysy.settings.general.defaultTool.tooltip")) {
                 Settings.Instance.DefaultTool = defaultTool.Name;
                 Settings.Instance.Save();
             }
@@ -271,6 +271,13 @@ public sealed class SettingsWindow : Window {
                 Settings.Instance.TriggerFontScale = triggerFontSize;
                 Settings.Instance.Save();
             }
+        }
+        
+        Settings.SupplementaryTextRenderModes supplementaryTextRenderMode = Settings.Instance.SupplementaryTextRendering;
+        if (ImGuiManager.EnumComboTranslated("rysy.settings.themes.supplementaryTextRendering", ref supplementaryTextRenderMode))
+        {
+            Settings.Instance.SupplementaryTextRendering = supplementaryTextRenderMode;
+            Settings.Instance.Save();
         }
         
         var hiResTriggerText = Settings.Instance.HiResTriggerText;

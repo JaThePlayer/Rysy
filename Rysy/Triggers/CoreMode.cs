@@ -10,4 +10,7 @@ public sealed class CoreMode : Trigger, IPlaceable {
     });
 
     public static PlacementList GetPlacements() => new("core_mode");
+    
+    public override string SupplementaryText => EntityData.Enum("mode", CelesteEnums.CoreModes.None)
+        .TranslateOrHumanize("triggers.everest/coreModeTrigger.supplementaryText");
 }

@@ -9,4 +9,7 @@ public sealed class Inventory : Trigger, IPlaceable {
     });
 
     public static PlacementList GetPlacements() => new("change_inventory");
+
+    public override string SupplementaryText => EntityData.Enum("inventory", CelesteEnums.Inventories.Default)
+        .TranslateOrHumanize("triggers.everest/changeInventoryTrigger.supplementaryText");
 }

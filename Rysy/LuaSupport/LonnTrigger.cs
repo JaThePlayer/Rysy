@@ -48,6 +48,7 @@ public sealed class LonnTrigger : Trigger, IHasLonnPlugin {
     public override Point MinimumSize => Plugin?.GetMinimumSize?.Invoke(Room, this) ?? base.MinimumSize;
 
     public override string Text => Plugin?.TriggerText?.Invoke(Room, this) ?? base.Text;
+    public override string SupplementaryText => Plugin?.SupplementaryText?.Invoke(Room, this) ?? base.SupplementaryText;
 
     // NOTE: If changing implementation, make sure logic in Placement.FillCachesNeedingFakeEntity is correct!
     public override string Category => Plugin?.TriggerCategory?.Invoke(Room, this) ?? TriggerCategories.Default;

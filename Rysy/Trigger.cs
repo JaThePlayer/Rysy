@@ -48,6 +48,8 @@ public class Trigger : Entity {
     public static string GetDefaultTextForSid(string sid) => TriggerHelpers.Humanize(sid);
     
     public virtual string Text => GetDefaultTextForSid(EntityData.Sid);
+    
+    public virtual string SupplementaryText => "";
 
     public override int Depth => Depths.Top;
 
@@ -65,6 +67,7 @@ public class Trigger : Entity {
     
     internal PicoTextRectSprite GetTextSprite(Color color, Color outlineColor, float? fontScale = null) => new PicoTextRectSprite {
         Text = Text,
+        SupplementaryText = SupplementaryText,
         Pos = new Rectangle(X, Y, Width, Height),
         Color = color,
         OutlineColor = outlineColor,

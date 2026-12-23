@@ -27,6 +27,16 @@ triggers.everest/teleportTrigger.attributes.description.onlyOnce=Whether the tri
 triggers.everest/teleportTrigger.attributes.description.flag=The flag that needs to be set in order for this trigger to function.
 triggers.everest/teleportTrigger.attributes.description.useDefaultSpawn.separator=Spawn Point
 
+triggers.everest/activateDreamBlocksTrigger.triggerText.activate=Activate Dream Blocks
+triggers.everest/activateDreamBlocksTrigger.triggerText.deactivate=Deactivate Dream Blocks
+
+triggers.windTrigger.supplementaryText.RightOnOff=Right On-Off
+triggers.windTrigger.supplementaryText.RightOnOffFast=Right On-Off Fast
+triggers.windTrigger.supplementaryText.LeftOnOff=Left On-Off
+triggers.windTrigger.supplementaryText.LeftOnOffFast=Left On-Off Fast
+
+triggers.everest/changeInventoryTrigger.supplementaryText.CH6End=Ch.6 End
+
 entities.invisibleBarrier.attributes.description.surfaceIndex=Footstep sound when walking on the barrier.\nAdded in Everest 6580.
 entities.invisibleBarrier.attributes.description.allowClimbing=Whether the player can climb on this barrier.\nAdded in Everest 6580.
 entities.invisibleBarrier.attributes.description.allowStaticMovers=Whether entities can connect to this barrier.\nAdded in Everest 6580.

@@ -23,6 +23,11 @@ public static class MiscExtensions {
         return Array.IndexOf(tiles, value) >= 0;
     }
 
+    extension(Enum e)
+    {
+        public string TranslateOrHumanize(string prefix) => e.ToString().TranslateOrHumanize(prefix);
+    }
+    
     extension(Color color)
     {
         /// <summary>
