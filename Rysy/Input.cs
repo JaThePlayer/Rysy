@@ -339,7 +339,10 @@ public class Input {
     }
 
     public static class Clipboard {
+        private static string _clipboardCache;
+        
         public static void Set(string text) {
+            _clipboardCache = text;
             SDL.SDL_SetClipboardText(text);
         }
 
@@ -347,7 +350,11 @@ public class Input {
             Set(obj.ToJson(options, Settings.Instance.MinifyClipboard));
         }
 
-        public static string Get() => Sdl3Ext.GetClipboardFixed();
+        public static string Get() {
+            if (!SDL.SDL_HasClipboardText())
+                return _clipboardCache;
+            return Sdl3Ext.GetClipboardFixed();
+        }
 
         public static bool TryGetFromJson<T>([NotNullWhen(true)] out T? res, JsonSerializerOptions? options = null)
             => JsonExtensions.TryDeserialize(Get(), out res, options);
