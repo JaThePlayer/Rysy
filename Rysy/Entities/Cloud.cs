@@ -12,6 +12,7 @@ public class Cloud : SpriteEntity, IPlaceable {
     };
 
     public override Vector2 Origin => new(.5f, .5f);
+    public override Vector2 Offset => new(0, 2);
 
     public override int Depth => 0;
 
