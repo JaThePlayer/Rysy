@@ -5,6 +5,8 @@ namespace Rysy.Entities;
 [CustomEntity("fireBall")]
 public sealed class FireBall : SpriteEntity, IPlaceable {
     public override string TexturePath => Bool("notCoreMode", false) ? "objects/fireball/fireball09" : "objects/fireball/fireball01";
+    public override Color OutlineColor => Color.Black;
+    public override bool OutlineThick => true;
 
     public override int Depth => 0;
 
