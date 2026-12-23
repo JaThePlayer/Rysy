@@ -12,13 +12,13 @@ public class SwapBlock : NineSliceEntity, ISolid, IPlaceable {
     public Themes Theme => Enum("theme", Themes.Normal);
 
     public override string TexturePath => Theme switch {
-        Themes.Moon => "objects/swapblock/moon/block",
-        _ => "objects/swapblock/block",
+        Themes.Moon => "objects/swapblock/moon/blockRed",
+        _ => "objects/swapblock/blockRed",
     };
 
     public override string? CenterSpritePath => Theme switch {
-        Themes.Moon => "objects/swapblock/moon/midBlock00",
-        _ => "objects/swapblock/midBlock00",
+        Themes.Moon => "objects/swapblock/moon/midBlockRed00",
+        _ => "objects/swapblock/midBlockRed00",
     };
 
     public static FieldList GetFields() => new(new {
