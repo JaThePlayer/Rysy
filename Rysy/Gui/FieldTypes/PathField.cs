@@ -147,13 +147,13 @@ public partial record class PathField : Field, IFieldConvertible<string> {
         );
     }
 
-    public PathField(string @default, SpriteBank bank, [StringSyntax(StringSyntaxAttribute.Regex)] string regexStr, Func<FoundPath, string>? captureConverter = null) {
+    public PathField(string @default, SpriteBank? bank, [StringSyntax(StringSyntaxAttribute.Regex)] string regexStr, Func<FoundPath, string>? captureConverter = null) {
         Default = @default;
         _regex = RegexCache.GetOrAdd(regexStr, static regexStr => new Regex(regexStr, RegexOptions.Compiled));
         
-        Init(bank, regexStr, captureConverter,
-            () => bank.FindTextures(_regex),
-            (path) => bank.Get(path)?.Mod
+        Init((object?)bank ?? "null-SpriteBank", regexStr, captureConverter,
+            () => bank?.FindTextures(_regex) ?? new(new(), () => []),
+            (path) => bank?.Get(path)?.Mod
         );
     }
 

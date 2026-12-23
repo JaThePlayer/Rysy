@@ -681,6 +681,10 @@ public static class PlaceableRegistry {
             if (attrs.Count == 0)
                 continue;
 
+            foreach (var attr in attrs) {
+                RegisterType(t, rt, attr, mod);
+            }
+
             var getPlacementsMethod =
                 t.GetMethod("GetPlacements", BindingFlags.Public | BindingFlags.Static, Type.EmptyTypes);
             try {
@@ -692,10 +696,6 @@ public static class PlaceableRegistry {
                 }
             } catch (Exception e) {
                 Logger.Error(e, $"Failed to get placements for entity {t.FullName}");
-            }
-
-            foreach (var attr in attrs) {
-                RegisterType(t, rt, attr, mod);
             }
         }
     }
@@ -722,6 +722,15 @@ public static class PlaceableRegistry {
 
             var info = GetOrCreateInfo(placement.Sid, rt, t.IsAssignableTo(typeof(IHasLonnPlugin)));
             info.MainPlacement ??= placement;
+
+            // If a C# placement does not define any data for a placement, it inherits it from fieldInformation automatically.
+            foreach (var (name, field) in GetFields(placement.Sid, rt))
+            {
+                if (!placement.ValueOverrides.ContainsKey(name) && field.GetDefault() is {} def) {
+                    placement.ValueOverrides[name] = def;
+                }
+            }
+
             info.Placements.Add(placement);
         }
     }
