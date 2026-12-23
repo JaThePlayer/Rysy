@@ -19,7 +19,14 @@ public sealed class Room : IPackable, ILuaWrapper {
     /// <summary>
     /// An empty room that can be used for mocking
     /// </summary>
-    public static Room DummyRoom { get; } = new Room(Map.DummyMap, 10, 10);
+    public static Room DummyRoom => UpdateDummyRoom(field ??= new Room(Map.DummyMap, 10, 10));
+
+    private static Room UpdateDummyRoom(Room dummy) {
+        dummy.Fg.Autotiler = dummy.Map.FgAutotiler;
+        dummy.Bg.Autotiler = dummy.Map.BgAutotiler;
+
+        return dummy;
+    }
 
     public Room() {
         RenderCacheToken = new(ClearRenderCache);

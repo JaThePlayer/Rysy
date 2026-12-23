@@ -17,7 +17,18 @@ public sealed partial class Map : IPackable, ILuaWrapper, IDisposable, ISignalEm
     /// <summary>
     /// An empty map that can be used for mocking
     /// </summary>
-    public static Map DummyMap => field ??= NewMap("DUMMY");
+    public static Map DummyMap => UpdateDummyMap(field ??= NewMap("DUMMY"));
+
+    private static Map UpdateDummyMap(Map dummy) {
+        if (EditorState.Current?.Map is {} currentMap) {
+            dummy.AnimatedTiles = currentMap.AnimatedTiles;
+            dummy.FgAutotiler = currentMap.FgAutotiler;
+            dummy.BgAutotiler = currentMap.BgAutotiler;
+            dummy.Sprites = currentMap.Sprites;
+        }
+        
+        return dummy;
+    }
 
     /// <summary>
     /// The package name of the map.
