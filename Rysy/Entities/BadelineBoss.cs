@@ -6,6 +6,7 @@ namespace Rysy.Entities;
 [CustomEntity("finalBoss")]
 public sealed class BadelineBoss : SpriteEntity, IPlaceable {
     public override string TexturePath => "characters/badelineBoss/charge00";
+    public override Vector2 Offset => new(0, -12);
 
     public override int Depth => -1000000;
 
