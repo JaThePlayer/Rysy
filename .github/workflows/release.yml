@@ -1,0 +1,115 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows: [ ".NET" ]
+    types: [ completed ]
+    branches: [ "release" ]
+
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+
+    steps:
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: 'Rysy-*'
+          path: artifacts
+          merge-multiple: false
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Download NuGet packages
+        uses: actions/download-artifact@v8
+        with:
+          name: Rysy.nupkg
+          path: artifacts/Rysy.nupkg
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Determine release version
+        id: version
+        run: |
+          PACKAGE=$(find artifacts/Rysy.nupkg \
+            -type f \
+            -name 'Rysy.*.nupkg' \
+            ! -name 'Rysy.Shared.*.nupkg' \
+            -print -quit)
+
+          VERSION=$(basename "$PACKAGE")
+          VERSION="${VERSION#Rysy.}"
+          VERSION="${VERSION%.nupkg}"
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: NuGet login
+        uses: NuGet/login@v1
+        id: nuget-login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Publish NuGet packages
+        env:
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+        run: |
+          mapfile -d '' PACKAGES < <(find artifacts/Rysy.nupkg -type f -name '*.nupkg' -print0)
+
+          for PACKAGE in "${PACKAGES[@]}"; do
+            echo "Publishing $PACKAGE (Disabled for now for testing...)"
+          done
+
+      - name: Prepare release assets
+        run: |
+          mkdir -p release-assets
+
+          for ARTIFACT in \
+            Rysy-windows \
+            Rysy-linux \
+            Rysy-osx-x64 \
+            Rysy-osx-arm64
+          do
+            echo "Compressing $ARTIFACT"
+
+            (
+              cd "artifacts/$ARTIFACT"
+              zip -qr "$GITHUB_WORKSPACE/release-assets/$ARTIFACT.zip" .
+            )
+          done
+
+      - name: Create draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            IS_DRAFT=$(gh release view "$TAG" --json isDraft --jq '.isDraft')
+
+            if [ "$IS_DRAFT" = "true" ]; then
+              gh release upload "$TAG" release-assets/* --clobber
+            fi
+          else
+            echo "Creating draft release $TAG"
+
+            gh release create "$TAG" release-assets/* \
+              --draft \
+              --title "Rysy $VERSION" \
+              --generate-notes \
+              --target "$TARGET_SHA"
+          fi
