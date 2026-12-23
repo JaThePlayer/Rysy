@@ -62,17 +62,19 @@ public sealed partial class Parallax : Style, IPlaceable {
     [GeneratedRegex(@"^bgs/.*[^0-9]([^0-9]|0+)$")]
     private static partial Regex AnimationFrameIsZeroRegex();
     
-    public static FieldList GetFields() => new(new {
-        texture = Fields.AtlasPath("bgs/07/07/bg00", "^(bgs/.*)$")
-            .WithFilter(x => {
-                // Only show the first frame of animated parallax.
-                if (x.Path.StartsWith("bgs/MaxHelpingHand/animatedParallax", StringComparison.Ordinal)
-                    && !AnimationFrameIsZeroRegex().IsMatch(x.Path)) {
-                    return false;
-                }
+    public static Field GetParallaxAtlasPathField() => Fields.AtlasPath("bgs/07/07/bg00", "^(bgs/.*)$")
+        .WithFilter(x => {
+            // Only show the first frame of animated parallax.
+            if (x.Path.StartsWith("bgs/MaxHelpingHand/animatedParallax", StringComparison.Ordinal)
+                && !AnimationFrameIsZeroRegex().IsMatch(x.Path)) {
+                return false;
+            }
 
-                return true;
-            }),
+            return true;
+        });
+
+    public static FieldList GetFields() => new(new {
+        texture = GetParallaxAtlasPathField(),
         blendmode = Fields.BlendModeDropdown("alphablend").AllowEdits(),
         alpha = 1f,
         color = Fields.Rgb(Color.White).AllowNull(),

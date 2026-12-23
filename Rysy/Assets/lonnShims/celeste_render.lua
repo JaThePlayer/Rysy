@@ -25,7 +25,6 @@ local tilesMetaMt = {
 	end,
 	__pairs = function (self)
         local registered = _RYSY_celeste_render_getAllTilesetIds(rawget(self, "_t"))
-        print("__pairs", self, rawget(self, "_t"), registered, #registered)
         local i = 0
 
 	    return function(self, lastIdx)
