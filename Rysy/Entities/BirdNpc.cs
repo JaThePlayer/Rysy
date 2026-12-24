@@ -27,7 +27,7 @@ public class BirdNpc : SpriteEntity, IPlaceable {
     }, 1f);
 
     public static FieldList GetFields() => new(new {
-        mode = BirdNPCModes.Sleeping,
+        mode = BirdNPCModes.None,
         onlyOnce = false,
         onlyIfPlayerLeft = false
     });
