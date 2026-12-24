@@ -32,11 +32,14 @@ rysy.search.alternativeNames=Alt Names:
 
 rysy.recent_list=Recent
 
+rysy.duration_ago={0} ago
+
 # Notifications
 rysy.notifications.window.name=Notifications
 rysy.notifications.window.nothingToShow=No notifications to show...
 rysy.notifications.window.minLevel=Level
 rysy.notifications.window.minLevel.tooltip=Minimum Log Level shown in the below list of notifications.
+rysy.notifications.dismiss=Dismiss
 rysy.notifications.mapAnalyzerErrors=Map Analyzers found errors!
 rysy.notifications.mapAnalyzerErrors.open=Open Analyzer Window
 rysy.notifications.mapSaved=Map Saved
