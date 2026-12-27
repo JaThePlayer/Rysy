@@ -14,7 +14,7 @@ public class Cache<T> where T : class? {
         _lastVersion = token.Version;
     }
 
-    public T Value {
+    public virtual T Value {
         get {
             if (_lastVersion != Token.Version) {
                 _lastVersion = Token.Version;
@@ -45,6 +45,24 @@ public class Cache<T> where T : class? {
     
     public static Cache<T> CombineFrom<TA, TB>(Cache<TA> cacheA, Cache<TB> cacheB, Func<TA, TB, T> transform)
         where TA : class? where TB : class?  {
-        return new Cache<T>(CacheToken.Combine(cacheA.Token, cacheB.Token), () => transform(cacheA.Value, cacheB.Value));;
+        return new CombineFromCache<TA, TB>(cacheA, cacheB, transform);
+    }
+
+    private sealed class CombineFromCache<TA, TB>(Cache<TA> cacheA, Cache<TB> cacheB, Func<TA, TB, T> transform)
+        : Cache<T>(new(), () => transform(cacheA.Value, cacheB.Value)) where TA : class? where TB : class? {
+
+        private ulong _lastVersionA, _lastVersionB;
+
+        public override T Value {
+            get {
+                if (_lastVersionA != cacheA.Token.Version || _lastVersionB != cacheB.Token.Version) {
+                    _lastVersionA = cacheA.Token.Version;
+                    _lastVersionB = cacheB.Token.Version;
+                    Token.InvalidateThenReset();
+                }
+
+                return base.Value;
+            }
+        }
     }
 }

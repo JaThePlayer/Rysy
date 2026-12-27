@@ -124,8 +124,14 @@ public static class PlaceableRegistry {
         ListenableDictionary<string, RegisteredPlaceable> nonLonn,
         ListenableDictionary<string, RegisteredLonnPlaceable> lonn)
         => Cache<IReadOnlyDictionary<string, RegisteredPlaceable>>.CombineFrom(
-            nonLonn.CreateCache(d => d.Select(kv => new KeyValuePair<string, RegisteredPlaceable>(kv.Key, kv.Value))),
-            lonn.CreateCache(d => d.Select(kv => new KeyValuePair<string, RegisteredPlaceable>(kv.Key, kv.Value))),
+            nonLonn.CreateCache(d => {
+                lock (RegistryLock)
+                    return d.Select(kv => new KeyValuePair<string, RegisteredPlaceable>(kv.Key, kv.Value)).ToList();
+            }),
+            lonn.CreateCache(d => {
+                lock (RegistryLock)
+                    return d.Select(kv => new KeyValuePair<string, RegisteredPlaceable>(kv.Key, kv.Value)).ToList();
+            }),
             IReadOnlyDictionary<string, RegisteredPlaceable> (placements, placementsLonn)
                 => placements.Concat(placementsLonn).DistinctBy(kv => kv.Key).ToDictionary().AsReadOnly());
 
@@ -133,8 +139,14 @@ public static class PlaceableRegistry {
         ListenableDictionary<string, RegisteredPlaceable> nonLonn,
         ListenableDictionary<string, RegisteredLonnPlaceable> lonn)
         => Cache<IReadOnlyDictionary<string, (RegisteredPlaceable? cSharp, RegisteredLonnPlaceable? lonn)>>.CombineFrom(
-            nonLonn.CreateCache(d => d.ToDictionary()),
-            lonn.CreateCache(d => d.ToDictionary()),
+            nonLonn.CreateCache(d => {
+                lock (RegistryLock)
+                    return d.ToDictionary();
+            }),
+            lonn.CreateCache(d => {
+                lock (RegistryLock)
+                    return d.ToDictionary();
+            }),
             IReadOnlyDictionary<string, (RegisteredPlaceable ? cSharp, RegisteredLonnPlaceable? lonn)> (placements, placementsLonn)
                 => placements.Select(x => x.Key).Concat(placementsLonn.Select(x => x.Key))
                     .Distinct()
@@ -158,8 +170,7 @@ public static class PlaceableRegistry {
         };
     }
 
-    private static ListenableDictionary<string, RegisteredLonnPlaceable> GetLonnRegistryFor(
-        RegisteredPlaceableType type) {
+    private static ListenableDictionary<string, RegisteredLonnPlaceable> GetLonnRegistryFor(RegisteredPlaceableType type) {
         return type switch {
             RegisteredPlaceableType.Style => RegisteredLonnStyles,
             RegisteredPlaceableType.DecalRegistryProperty => throw new InvalidOperationException(),
@@ -190,20 +201,26 @@ public static class PlaceableRegistry {
     private static RegisteredPlaceable GetOrCreateInfo(string sid, RegisteredPlaceableType expectedType, bool lonn) {
         if (lonn) {
             var reg = GetLonnRegistryFor(expectedType);
-            if (reg.TryGetValue(sid, out var existing))
-                return existing;
+            RegisteredLonnPlaceable newEntity;
+            lock (RegistryLock) {
+                if (reg.TryGetValue(sid, out var existing))
+                    return existing;
 
-            var newEntity = new RegisteredLonnPlaceable(sid, expectedType);
-            reg[sid] = newEntity;
+                newEntity = new RegisteredLonnPlaceable(sid, expectedType);
+                reg[sid] = newEntity;
+            }
 
             return newEntity;
         } else {
             var reg = GetRegistryFor(expectedType);
-            if (reg.TryGetValue(sid, out var existing))
-                return existing;
+            RegisteredPlaceable newEntity;
+            lock (RegistryLock) {
+                if (reg.TryGetValue(sid, out var existing))
+                    return existing;
 
-            var newEntity = new RegisteredPlaceable(sid, expectedType);
-            reg[sid] = newEntity;
+                newEntity = new RegisteredPlaceable(sid, expectedType);
+                reg[sid] = newEntity;
+            }
 
             return newEntity;
         }
@@ -607,22 +624,22 @@ public static class PlaceableRegistry {
     }
 
     private static void RegisterEntity(RegisteredPlaceable e) {
-        if (e is RegisteredLonnPlaceable eLonn) {
-            lock (RegisteredLonnEntities)
+        lock (RegistryLock) {
+            if (e is RegisteredLonnPlaceable eLonn) {
                 RegisteredLonnEntities[e.Sid] = eLonn;
-        } else {
-            lock (RegisteredEntities)
+            } else {
                 RegisteredEntities[e.Sid] = e;
+            }
         }
     }
 
     private static void RegisterStyle(RegisteredPlaceable e) {
-        if (e is RegisteredLonnPlaceable eLonn) {
-            lock (RegisteredLonnStyles)
+        lock (RegistryLock) {
+            if (e is RegisteredLonnPlaceable eLonn) {
                 RegisteredLonnStyles[e.Sid] = eLonn;
-        } else {
-            lock (RegisteredStyles)
+            } else {
                 RegisteredStyles[e.Sid] = e;
+            }
         }
     }
 
