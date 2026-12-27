@@ -188,7 +188,7 @@ public partial class Windows {
 
         public static void FocusProcess(Process pr) {
             var hWnd = pr.MainWindowHandle;
-            ShowWindow(hWnd, 3);
+            ShowWindow(hWnd, 5);
             SetForegroundWindow(hWnd);
         }
     }
