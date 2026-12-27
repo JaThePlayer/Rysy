@@ -7,7 +7,8 @@ public sealed class Glider : Entity, IPlaceable {
     public override int Depth => -5;
 
     public override IEnumerable<ISprite> GetSprites() {
-        yield return ISprite.FromTexture(Pos, "objects/glider/idle0").Centered();
+        yield return (ISprite.FromTexture(Pos, "objects/glider/idle5") with { OutlineColor = Color.Black })
+            .Centered().AddDrawOffset(0, 4);
 
         if (Bool("bubble")) {
             var pos = Pos + new Vector2(-12, -5);

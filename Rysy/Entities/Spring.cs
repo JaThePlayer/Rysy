@@ -13,6 +13,7 @@ public sealed class Spring : SpriteEntity, IPlaceable {
     public override Vector2 Origin => new(.5f, 1f);
 
     public override Color OutlineColor => Color.Black;
+    public override bool OutlineThick => true;
 
     public override float Rotation => Orientation switch {
         Orientations.Floor => 0f,

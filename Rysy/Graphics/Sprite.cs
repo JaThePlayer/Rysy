@@ -33,6 +33,7 @@ public record struct Sprite : ITextureSprite {
     public bool IsLoaded => Texture.Texture is { };
 
     public Color OutlineColor = default;
+    public bool OutlineThick;
 
     public float Rotation = 0f;
     public Vector2 Origin = Vector2.Zero;
@@ -123,6 +124,12 @@ public record struct Sprite : ITextureSprite {
                 Render(texture, pos + new Vector2(1f, 0f), color, scale, flip, origin);
                 Render(texture, pos + new Vector2(0f, 1f), color, scale, flip, origin);
                 Render(texture, pos + new Vector2(0f, -1f), color, scale, flip, origin);
+                if (OutlineThick) {
+                    Render(texture, pos + new Vector2(1f, 1f), color, scale, flip, origin);
+                    Render(texture, pos + new Vector2(-1f, -1f), color, scale, flip, origin);
+                    Render(texture, pos + new Vector2(-1f, 1f), color, scale, flip, origin);
+                    Render(texture, pos + new Vector2(1f, -1f), color, scale, flip, origin);
+                }
             }
 
             if (Color != default)

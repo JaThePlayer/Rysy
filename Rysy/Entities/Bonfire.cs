@@ -17,7 +17,7 @@ public class Bonfire : SpriteEntity, IPlaceable {
     public override Vector2 Origin => new(0.5f, 1.0f);
 
     public static FieldList GetFields() => new(new {
-        mode = BonfireModes.Lit
+        mode = BonfireModes.Unlit
     });
 
     public static PlacementList GetPlacements() => new("bonfire");

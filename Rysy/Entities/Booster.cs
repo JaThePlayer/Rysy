@@ -6,6 +6,8 @@ namespace Rysy.Entities;
 public class Booster : SpriteEntity, IPlaceable {
     public override int Depth => -8500;
     public override string TexturePath => Bool("red", false) ? "objects/booster/boosterRed00" : "objects/booster/booster00";
+    public override Color OutlineColor => Color.Black;
+    public override bool OutlineThick => true;
 
     public static FieldList GetFields() => new(new {
         red = false,

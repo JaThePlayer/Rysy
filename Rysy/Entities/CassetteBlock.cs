@@ -19,6 +19,7 @@ public class CassetteBlock : Entity, ISolid, IPlaceable {
         3 => "38e04e",
         _ => "49aaf0",
     }).FromRgb();
+    public virtual Color ShadeColor => new Color(102, 125, 165);
 
     private Sprite GetSprite(Vector2 pos, NineSliceLocation loc) {
         var (sx, sy) = loc switch {
@@ -44,11 +45,20 @@ public class CassetteBlock : Entity, ISolid, IPlaceable {
         };
     }
 
+    private static Color Multiply(Color a, Color b) {
+        return new Color(a.R/255f * b.R/255f, a.G/255f * b.G/255f, a.B/255f * b.B/255f, a.A/255f * b.A/255f);
+    }
+
     public override IEnumerable<ISprite> GetSprites() {
         var index = Index;
-        return ConnectedEntityHelper.GetSprites(this, Room.Entities
-            .OfType<CassetteBlock>()
-            .Where(e => e.Index == index), GetSprite, handleInnerCorners: true);
+        return [
+            ISprite.Rect(Pos + Vector2.UnitY * Height, Width, 2, Multiply(Color, ShadeColor)) with {
+                Depth = 8990
+            },
+            ..ConnectedEntityHelper.GetSprites(this, Room.Entities
+                .OfType<CassetteBlock>()
+                .Where(e => e.Index == index), GetSprite, handleInnerCorners: true)
+        ];
     }
 
     public override bool ResizableX => true;
