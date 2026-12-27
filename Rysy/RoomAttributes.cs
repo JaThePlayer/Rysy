@@ -1,4 +1,4 @@
-﻿using Rysy.Helpers;
+using Rysy.Helpers;
 
 namespace Rysy;
 
@@ -46,8 +46,8 @@ public sealed class RoomAttributes(BinaryPacker.Element data) {
 
     public bool DelayAltMusicFade => Data.Bool("delayAltMusicFade", false);
 
-    public float CameraOffsetX => Data.Int("cameraOffsetX", 0);
-    public float CameraOffsetY => Data.Int("cameraOffsetY", 0);
+    public float CameraOffsetX => Data.Float("cameraOffsetX", 0f);
+    public float CameraOffsetY => Data.Float("cameraOffsetY", 0f);
 
     /// <summary>
     /// Debug color
