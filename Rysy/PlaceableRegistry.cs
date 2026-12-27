@@ -10,6 +10,8 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace Rysy;
 
@@ -115,7 +117,7 @@ public static class PlaceableRegistry {
 
     public static ListenableDictionary<string, LonnFieldType> RegisteredLonnFieldTypes { get; } = new(StringComparer.Ordinal);
 
-    private static readonly ConcurrentDictionary<(ModMeta, string), IDisposable> LuaPluginWatchers = [];
+    private static readonly ConditionalWeakTable<ModMeta, IDisposable> LuaPluginWatchers = [];
 
     // prefer non-lonn definitions over lonn definitions
     private static Cache<IReadOnlyDictionary<string, RegisteredPlaceable>> CacheFromAll(
@@ -164,6 +166,8 @@ public static class PlaceableRegistry {
             _ => RegisteredLonnEntities,
         };
     }
+
+    private static readonly Lock RegistryLock = new();
 
     internal static LuaCtx LuaCtx { get; private set; }
     public const string FgDecalSid = "fgDecal";
@@ -282,13 +286,32 @@ public static class PlaceableRegistry {
             ?? [DependencyChecker.UnknownModName];
     }
 
+    record LuaPluginParseTask(ModMeta Mod, string Path, string Code, RegisteredPlaceableType Type);
+    record LuaPluginLoadTask(ModMeta Mod, string Path, string Code, RegisteredPlaceableType Type, LuaExt.NativeMemorySpan NativeMemCodeDump);
+
     public static async ValueTask RegisterAsync(bool loadLuaPlugins = true, bool loadCSharpPlugins = true, SimpleLoadTask? task = null) {
-        LuaCtx ??= LuaCtx.CreateNew();
-        LuaCtx.Lua.PCallStringThrowIfError("""
-        _RYSY_entities = {}
-        _RYSY_styles = {}
-        require("mods").__RYSY_INTERNAL_clearRequireFromPluginCache()
-        """);
+        // Multithreaded plugin loading:
+        // - One thread loads plugins from disk and queues them into parseTasks.
+        // - One thread uses its own lua context with its own Selene to parse lua code into chunks and dumps them into native memory.
+        // - One thread uses the actual lua context used by the rest of the app to actually execute the plugins and register them.
+        
+        Lua parsingThreadLua = default;
+        if (loadLuaPlugins) {
+            var parsingThreadLuaCreationTask = Task.Run(() => {
+                using var _ = new ScopedStopwatch($"Creating parsing thread lua context");
+                parsingThreadLua = Lua.CreateNew(openLibs: true);
+                LuaCtx.LoadSeleneInto(parsingThreadLua);
+            });
+            
+            using (_ = new ScopedStopwatch($"Creating lua context"))
+                LuaCtx ??= LuaCtx.CreateNew();
+            await parsingThreadLuaCreationTask;
+            LuaCtx.Lua.PCallStringThrowIfError("""
+            _RYSY_entities = {}
+            _RYSY_styles = {}
+            require("mods").__RYSY_INTERNAL_clearRequireFromPluginCache()
+            """);
+        }
 
         LuaPluginWatchers.DisposeAllAndClear();
         RegisteredEntities.Clear();
@@ -302,43 +325,111 @@ public static class PlaceableRegistry {
 
         const string baseText = "Registering entities:";
         task?.SetMessage(baseText);
-        using var watch = new ScopedStopwatch("Registering entities");
+        using var watch = new ScopedStopwatch("[PlaceableRegistry] Registering entities");
 
-        foreach (var (_, mod) in ModRegistry.Mods) {
-            task?.SetMessage(1, mod.DisplayName);
+        List<Task> loadingTasks = [];
 
-            LoadPluginsFromMod(mod, loadLuaPlugins, loadCSharpPlugins, task);
+        if (loadCSharpPlugins)
+            loadingTasks.Add(Task.Run(() => {
+                using (_ = new ScopedStopwatch("[PlaceableRegistry.C#] Plugin Scanning"))
+                    ModRegistry.RegisterModAssemblyScanner(ModScanner);
+            }));
+
+        if (loadLuaPlugins) {
+            ConcurrentQueue<LuaPluginParseTask> parseTasks = [];
+            ConcurrentQueue<LuaPluginLoadTask> tasks = [];
+
+            var scanningTask = Task.Run(() => {
+                using var _ = new ScopedStopwatch($"[PlaceableRegistry.Lua] Scanning thread");
+
+                foreach (var (_, mod) in ModRegistry.Mods) {
+                    task?.SetMessage(1, $"Scanning: {mod.DisplayName}");
+                    EnqueueLuaPluginsFromMod(mod, parseTasks);
+                }
+                task?.SetMessage(1, "Scanning: Done");
+            });
+
+            var parsingTask = Task.Run(() => parsingThread(parsingThreadLua, 2));
+
+            var executingTask = Task.Run(async () => {
+                using var _ = new ScopedStopwatch($"[PlaceableRegistry.Lua] Executing thread");
+
+                while (!scanningTask.IsCompleted || !parsingTask.IsCompleted || !tasks.IsEmpty)
+                {
+                    if (tasks.TryDequeue(out var nextTask)) {
+                        task?.SetMessage(3, $"Executing: {nextTask.Path} [{nextTask.Mod.DisplayName}] (Queue: {tasks.Count})");
+                        HandleLuaLoadTask(nextTask);
+                    } else {
+                        task?.SetMessage(3, "Executing: Waiting...");
+                        await Task.Delay(1);
+                    }
+                }
+                task?.SetMessage(3, "Executing: Done");
+            });
+
+            loadingTasks.Add(scanningTask);
+            loadingTasks.Add(parsingTask);
+            loadingTasks.Add(executingTask);
+
+            async Task parsingThread(Lua parsingThreadLua, int msgId) {
+                using var _ = new ScopedStopwatch($"[PlaceableRegistry.Lua] Parsing thread");
+
+                while (!scanningTask.IsCompleted || !parseTasks.IsEmpty)
+                {
+                    if (parseTasks.TryDequeue(out var nextTask)) {
+                        task?.SetMessage(msgId, $"Parsing: {nextTask.Path} [{nextTask.Mod.DisplayName}] (Queue: {parseTasks.Count})");
+                        var chunkName = GetChunkName(nextTask.Mod, nextTask.Path);
+                        try {
+                            parsingThreadLua.LoadStringWithSelene(nextTask.Code, chunkName);
+                        } catch (Exception ex) {
+                            Logger.Write("EntityRegistry.Lua", LogLevel.Error, $"Failed to parse lua plugin {chunkName} [{nextTask.Mod.DisplayName}]: {ex}");
+                            continue;
+                        }
+
+                        var dump = parsingThreadLua.DumpIntoNativeMemory();
+                        parsingThreadLua.Pop(1);
+
+                        tasks.Enqueue(new LuaPluginLoadTask(nextTask.Mod, nextTask.Path, nextTask.Code, nextTask.Type, dump));
+                    } else {
+                        task?.SetMessage(msgId, "Parsing: Waiting...");
+                        await Task.Delay(1);
+                    }
+                }
+                task?.SetMessage(msgId, "Parsing: Done");
+            }
         }
 
-        ModRegistry.RegisterModAssemblyScanner(ModScanner);
+        await Task.WhenAll(loadingTasks);
     }
 
     private static void ModScanner(ModMeta mod, Assembly? oldAsm) {
         if (oldAsm is { }) {
             foreach (var (t, rt) in GetEntityTypesFromAsm(oldAsm)) {
                 foreach (var sid in GetSiDsForType(t)) {
-                    var info = GetInfo(sid, rt, t.IsAssignableTo(typeof(IHasLonnPlugin)));
-                    if (info is null)
-                        continue;
+                    lock (RegistryLock) {
+                        var info = GetInfo(sid, rt, t.IsAssignableTo(typeof(IHasLonnPlugin)));
+                        if (info is null)
+                            continue;
 
-                    if (info.CSharpType != t) {
-                        continue;
-                    }
+                        if (info.CSharpType != t) {
+                            continue;
+                        }
 
-                    if (info is not RegisteredLonnPlaceable infoLonn)
-                        GetRegistryFor(info.Type).Remove(sid);
-                    else if (infoLonn.LonnEntityPlugin is not { } && infoLonn.LonnStylePlugin is not { })
-                        GetLonnRegistryFor(info.Type).Remove(sid);
-                    else {
-                        // If the entity has a lonn plugin, we shouldn't unregister the entire entity
-                        // just because the c# plugin is getting removed
-                        infoLonn.CSharpType = infoLonn.Type switch {
-                            RegisteredPlaceableType.Entity => typeof(LonnEntity),
-                            RegisteredPlaceableType.Trigger => typeof(LonnTrigger),
-                            RegisteredPlaceableType.Style => typeof(LonnStyle),
-                            RegisteredPlaceableType.DecalRegistryProperty => typeof(DecalRegistryProperty),
-                            _ => throw new ArgumentOutOfRangeException(nameof(info.Type))
-                        };
+                        if (info is not RegisteredLonnPlaceable infoLonn)
+                            GetRegistryFor(info.Type).Remove(sid);
+                        else if (infoLonn.LonnEntityPlugin is not { } && infoLonn.LonnStylePlugin is not { })
+                            GetLonnRegistryFor(info.Type).Remove(sid);
+                        else {
+                            // If the entity has a lonn plugin, we shouldn't unregister the entire entity
+                            // just because the c# plugin is getting removed
+                            infoLonn.CSharpType = infoLonn.Type switch {
+                                RegisteredPlaceableType.Entity => typeof(LonnEntity),
+                                RegisteredPlaceableType.Trigger => typeof(LonnTrigger),
+                                RegisteredPlaceableType.Style => typeof(LonnStyle),
+                                RegisteredPlaceableType.DecalRegistryProperty => typeof(DecalRegistryProperty),
+                                _ => throw new ArgumentOutOfRangeException(nameof(info.Type))
+                            };
+                        }
                     }
                 }
             }
@@ -357,40 +448,81 @@ public static class PlaceableRegistry {
     private static string GetChunkName(ModMeta mod, string pluginPath)
         => $"${mod.DisplayName}$.{pluginPath.TrimPrefix("Loenn/").TrimPostfix(".lua").Replace('/', '.')}";
 
-    private static void LoadPluginsFromMod(ModMeta mod, bool loadLuaPlugins, bool loadCSharpPlugins, SimpleLoadTask? task) {
-        if (!loadLuaPlugins)
-            return;
-
+    private static void EnqueueLuaPluginsFromMod(ModMeta mod, ConcurrentQueue<LuaPluginParseTask> toAddTo) {
+        var anyFound = false;
         foreach (var pluginPath in mod.Filesystem.FindFilesInDirectoryRecursive("Loenn", "lua").ToListIfNotList()) {
-            if (pluginPath.StartsWith("Loenn/entities", StringComparison.Ordinal)) {
-                task?.SetMessage(2, pluginPath);
-                LoadLuaPluginFromModFile(mod, pluginPath, trigger: false);
-            } else if (pluginPath.StartsWith("Loenn/triggers", StringComparison.Ordinal)) {
-                task?.SetMessage(2, pluginPath);
-                LoadLuaPluginFromModFile(mod, pluginPath, trigger: true);
-            } else if (pluginPath.StartsWith("Loenn/effects", StringComparison.Ordinal)) {
-                task?.SetMessage(2, pluginPath);
-                LoadLuaEffectPlugin(mod, pluginPath);
-            }
-            /*
-            else if (pluginPath.StartsWith("Loenn/ui/forms/fields", StringComparison.Ordinal)) {
-                task?.SetMessage(2, pluginPath);
-                LoadLuaFieldTypePlugin(mod, pluginPath);
-            }
-            */
+            anyFound = true;
+            if (GetPlaceableTypeFromLuaPluginPath(pluginPath) is not {} placeableType)
+                continue;
+
+            mod.Filesystem.TryOpenFile(pluginPath, stream => {
+                var plugin = stream.ReadAllText();
+
+                toAddTo.Enqueue(new LuaPluginParseTask(mod, pluginPath, plugin, placeableType));
+            });
+        }
+
+        if (anyFound) {
+            var watch = mod.Filesystem.RegisterFilewatch("Loenn/", new WatchedAsset() {
+                OnChanged = HandleReload(mod),
+                OnCreated = HandleReload(mod),
+            });
+
+            LuaPluginWatchers.SetAndDisposeOld(mod, watch);
+        }
+
+        static Action<string> HandleReload(ModMeta mod) {
+            return (path) => {
+                if (!path.EndsWith(".lua", StringComparison.Ordinal) || GetPlaceableTypeFromLuaPluginPath(path) is not { } type)
+                    return;
+
+                Logger.Write("PlaceableRegistry.Lua", LogLevel.Info, $"Hot reloading {path} from {mod.DisplayName}");
+                LoadSingleLuaFile(mod, path);
+            };
         }
     }
 
-    internal static void LoadLuaFieldTypePlugin(ModMeta mod, string pluginPath) {
-        mod.Filesystem.TryWatchAndOpen(pluginPath, stream => {
+    internal static void LoadSingleLuaFile(ModMeta mod, string path) {
+        if (!path.EndsWith(".lua", StringComparison.Ordinal) || GetPlaceableTypeFromLuaPluginPath(path) is not {} type)
+            return;
+                    
+        mod.Filesystem.TryOpenFile(path, stream => {
             var plugin = stream.ReadAllText();
 
-            WithLuaHotReloadInfo(pluginPath, "field", () => {
-                RegisterFieldFromLua(plugin, GetChunkName(mod, pluginPath), mod);
-            });
-        }, out var watcher);
+            HandleLuaLoadTask(new LuaPluginLoadTask(mod, path, plugin, type, default));
+        });
+    }
 
-        LuaPluginWatchers.SetAndDisposeOld((mod, pluginPath), watcher);
+    private static RegisteredPlaceableType? GetPlaceableTypeFromLuaPluginPath(string pluginPath) {
+        if (pluginPath.StartsWith("Loenn/entities", StringComparison.Ordinal))
+            return RegisteredPlaceableType.Entity;
+        else if (pluginPath.StartsWith("Loenn/triggers", StringComparison.Ordinal))
+            return RegisteredPlaceableType.Trigger;
+        else if (pluginPath.StartsWith("Loenn/effects", StringComparison.Ordinal))
+            return RegisteredPlaceableType.Style;
+        else
+            return null;
+    }
+
+    private static void HandleLuaLoadTask(LuaPluginLoadTask nextTask) {
+        switch (nextTask.Type)
+        {
+            case RegisteredPlaceableType.Entity:
+                WithLuaHotReloadInfo(nextTask.Path, "entity", () => {
+                    RegisterFromLua(nextTask.Code, GetChunkName(nextTask.Mod, nextTask.Path), false, nextTask.NativeMemCodeDump, nextTask.Mod);
+                });
+                break;
+            case RegisteredPlaceableType.Trigger:
+                WithLuaHotReloadInfo(nextTask.Path, "trigger", () => {
+                    RegisterFromLua(nextTask.Code, GetChunkName(nextTask.Mod, nextTask.Path), true, nextTask.NativeMemCodeDump, nextTask.Mod);
+                });
+                break;
+            case RegisteredPlaceableType.Style:
+                WithLuaHotReloadInfo(nextTask.Path, "style", () => {
+                    RegisterStyleFromLua(nextTask.Code, GetChunkName(nextTask.Mod, nextTask.Path), nextTask.NativeMemCodeDump, nextTask.Mod);
+                });
+                break;
+        }
     }
 
     private static void RegisterFieldFromLua(string lua, string chunkName, ModMeta? mod = null) {
@@ -407,48 +539,50 @@ public static class PlaceableRegistry {
         }
     }
 
-    internal static void LoadLuaEffectPlugin(ModMeta mod, string pluginPath) {
-        mod.Filesystem.TryWatchAndOpen(pluginPath, stream => {
-            var plugin = stream.ReadAllText();
-
-            WithLuaHotReloadInfo(pluginPath, "style", () => {
-                RegisterStyleFromLua(plugin, GetChunkName(mod, pluginPath), mod);
-            });
-        }, out var watcher);
-
-        LuaPluginWatchers.SetAndDisposeOld((mod, pluginPath), watcher);
-    }
-
-    private static void RegisterStyleFromLua(string lua, string chunkName, ModMeta? mod = null) {
+    private static void RegisterStyleFromLua(string lua, string chunkName, LuaExt.NativeMemorySpan nativeMemCodeDump, ModMeta? mod) {
         try {
             LuaCtx.Lua.SetCurrentModName(mod);
-            LuaCtx.Lua.PCallStringThrowIfError(lua, chunkName, results: 1);
+            unsafe {
+                if (nativeMemCodeDump.Ptr != null) {
+                    try {
+                        LuaImports.luaL_loadbufferx(LuaCtx.Lua, nativeMemCodeDump.Ptr, nativeMemCodeDump.Size, chunkName, null);
+                        LuaCtx.Lua.PCallThrowIfError(0, results: 1);
+                    } finally {
+                        NativeMemory.Free(nativeMemCodeDump.Ptr);
+                    }
+                } else {
+                    LuaCtx.Lua.PCallStringThrowIfError(lua, chunkName, results: 1);
+                }
+            }
+
             var plugins = LonnStylePlugin.FromCtx(LuaCtx);
 
             foreach (var plugin in plugins) {
-                var info = (RegisteredLonnPlaceable) GetOrCreateInfo(plugin.Name, RegisteredPlaceableType.Style, true);
+                lock (RegistryLock) {
+                    var info = (RegisteredLonnPlaceable) GetOrCreateInfo(plugin.Name, RegisteredPlaceableType.Style, true);
 
-                if (!HandleAssociatedMods(info, [], mod)) {
-                    continue;
+                    if (!HandleAssociatedMods(info, [], mod)) {
+                        continue;
+                    }
+
+                    info.CSharpType = typeof(LonnStyle);
+                    info.LonnStylePlugin = plugin;
+                    info.Mod = mod;
+                    if (plugin.FieldList is { })
+                        info.Fields = x => plugin.FieldList(x is Style s ? s : Style.FromName("parallax"));
+                    if (plugin.Placements.FirstOrDefault() is { } firstPlacement) {
+                        info.MainPlacement = firstPlacement;
+                    }
+
+                    foreach (var pl in plugin.Placements) {
+                        pl.Sid ??= plugin.Name;
+                        pl.RegisteredPlaceableType = RegisteredPlaceableType.Style;
+
+                        info.Placements.Add(pl);
+                    }
+
+                    RegisterStyle(info);
                 }
-
-                info.CSharpType = typeof(LonnStyle);
-                info.LonnStylePlugin = plugin;
-                info.Mod = mod;
-                if (plugin.FieldList is { })
-                    info.Fields = x => plugin.FieldList(x is Style s ? s : Style.FromName("parallax"));
-                if (plugin.Placements.FirstOrDefault() is { } firstPlacement) {
-                    info.MainPlacement = firstPlacement;
-                }
-
-                foreach (var pl in plugin.Placements) {
-                    pl.Sid ??= plugin.Name;
-                    pl.RegisteredPlaceableType = RegisteredPlaceableType.Style;
-
-                    info.Placements.Add(pl);
-                }
-
-                RegisterStyle(info);
             }
         } catch (Exception ex) {
             Logger.Write("EntityRegistry.Lua", LogLevel.Error, $"Failed to register lua style {chunkName} [{mod?.DisplayName}]: {ex}");
@@ -470,18 +604,6 @@ public static class PlaceableRegistry {
         lua.SetGlobal("_RYSY_OnHotReload_name");
         lua.PushNil();
         lua.SetGlobal("_RYSY_OnHotReload_type");
-    }
-
-    internal static void LoadLuaPluginFromModFile(ModMeta mod, string pluginPath, bool trigger) {
-        mod.Filesystem.TryWatchAndOpen(pluginPath, stream => {
-            var plugin = stream.ReadAllText();
-
-            WithLuaHotReloadInfo(pluginPath, trigger ? "trigger" : "entity", () => {
-                RegisterFromLua(plugin, GetChunkName(mod, pluginPath), trigger, mod);
-            });
-        }, out var watcher);
-
-        LuaPluginWatchers.SetAndDisposeOld((mod, pluginPath), watcher);
     }
 
     private static void RegisterEntity(RegisteredPlaceable e) {
@@ -515,10 +637,21 @@ public static class PlaceableRegistry {
         };
     }
 
-    private static void RegisterFromLua(string lua, string chunkName, bool trigger, ModMeta? mod = null) {
+    private static void RegisterFromLua(string lua, string chunkName, bool trigger, LuaExt.NativeMemorySpan nativeMemCodeDump, ModMeta? mod) {
         try {
             LuaCtx.Lua.SetCurrentModName(mod);
-            LuaCtx.Lua.PCallStringThrowIfError(lua, chunkName, results: 1);
+            unsafe {
+                if (nativeMemCodeDump.Ptr != null) {
+                    try {
+                        LuaImports.luaL_loadbufferx(LuaCtx.Lua, nativeMemCodeDump.Ptr, nativeMemCodeDump.Size, chunkName, "b");
+                        LuaCtx.Lua.PCallThrowIfError(0, results: 1);
+                    } finally {
+                        NativeMemory.Free(nativeMemCodeDump.Ptr);
+                    }
+                } else {
+                    LuaCtx.Lua.PCallStringThrowIfError(lua, chunkName, results: 1);
+                }
+            }
             List<LonnEntityPlugin>? plugins = null;
 
             try {
@@ -529,25 +662,27 @@ public static class PlaceableRegistry {
 
             foreach (var pl in plugins) {
                 pl.ParentMod = mod;
-                var info = (RegisteredLonnPlaceable) GetOrCreateInfo(pl.Name, trigger ? RegisteredPlaceableType.Trigger : RegisteredPlaceableType.Entity, true);
+                lock (RegistryLock) {
+                    var info = (RegisteredLonnPlaceable) GetOrCreateInfo(pl.Name, trigger ? RegisteredPlaceableType.Trigger : RegisteredPlaceableType.Entity, true);
 
-                if (!HandleAssociatedMods(info, Array.Empty<string>(), mod)) {
-                    continue;
+                    if (!HandleAssociatedMods(info, Array.Empty<string>(), mod)) {
+                        continue;
+                    }
+
+                    if (info.CSharpType is not { } prev || prev.IsAssignableTo(typeof(IHasLonnPlugin)))
+                        info.CSharpType = trigger ? typeof(LonnTrigger) : typeof(LonnEntity);
+                    info.LonnEntityPlugin = pl;
+                    if (mod is { IsVanilla: false })
+                        info.Mod = mod;
+
+                    RegisterLuaPlacements(info, trigger, pl.Placements);
+
+                    if (pl.FieldList is { } fields) {
+                        info.Fields = fields;
+                    }
+
+                    RegisterEntity(info);
                 }
-
-                if (info.CSharpType is not { } prev || prev.IsAssignableTo(typeof(IHasLonnPlugin)))
-                    info.CSharpType = trigger ? typeof(LonnTrigger) : typeof(LonnEntity);
-                info.LonnEntityPlugin = pl;
-                if (mod is { IsVanilla: false }) // if (!SIDToDefiningMod.ContainsKey(pl.Name))
-                    info.Mod = mod;
-
-                RegisterLuaPlacements(info, trigger, pl.Placements);
-
-                if (pl.FieldList is { } fields) {
-                    info.Fields = fields;
-                }
-
-                RegisterEntity(info);
 
                 if (RysyEngine.Scene is EditorScene editor) {
                     editor.ClearMapRenderCache();

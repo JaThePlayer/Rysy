@@ -7,7 +7,10 @@ using LuaType = KeraLua.LuaType;
 namespace Rysy.LuaSupport.KeraLuaPolyfill;
 
 public static class LuaStateExt {
-    private static readonly Interpolator Interpolator = new Interpolator();
+    [ThreadStatic]
+    private static Interpolator? _interpolator;
+
+    private static Interpolator Interpolator => _interpolator ??= new();
 
     private static unsafe string Utf8ToString(byte* ptr, long len) {
         return Encoding.UTF8.GetString(ptr, checked((int)len));

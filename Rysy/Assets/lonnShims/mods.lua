@@ -207,15 +207,14 @@ function _RYSY_clear_requireFromPlugin_cache(lib, modName)
         existing.ret = newVer
         -- Hot reload anything depending on this lib
         for k, v in pairs(toHotReload) do
-            print(string.format("Hot reloading %s as it depends on %s", v.lib, lib))
             if v.type == "entity" then
-                _RYSY_INTERNAL_hotReloadPlugin(v.lib, v.modName, "entity")
+                _RYSY_INTERNAL_hotReloadPlugin(v.lib, v.modName, "entity", lib)
             elseif v.type == "trigger" then
-                _RYSY_INTERNAL_hotReloadPlugin(v.lib, v.modName, "trigger")
+                _RYSY_INTERNAL_hotReloadPlugin(v.lib, v.modName, "trigger", lib)
             elseif v.type == "style" then
-                _RYSY_INTERNAL_hotReloadPlugin(v.lib, v.modName, "style")
+                _RYSY_INTERNAL_hotReloadPlugin(v.lib, v.modName, "style", lib)
             elseif v.type == "field" then
-                _RYSY_INTERNAL_hotReloadPlugin(v.lib, v.modName, "field")
+                _RYSY_INTERNAL_hotReloadPlugin(v.lib, v.modName, "field", lib)
             elseif v.type == "lib" then
                 _RYSY_clear_requireFromPlugin_cache(v.lib, v.modName)
             end

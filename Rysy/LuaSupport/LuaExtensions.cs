@@ -98,6 +98,14 @@ public static partial class LuaExt {
         return $"@{chunkName}";
     }
 
+    public struct NativeMemorySpan {
+        public byte* Ptr;
+
+        public nuint Size;
+
+        public nuint Capacity;
+    }
+
     extension(Lua lua)
     {
         public void LoadStringWithSelene(string str, string? chunkName = null) {
@@ -135,9 +143,65 @@ public static partial class LuaExt {
             }
         }
 
+        public NativeMemorySpan DumpIntoNativeMemory() {
+            NativeMemorySpan ret = default;
+
+            unsafe {
+                var status = LuaImports.lua_dump(
+                    lua,
+                    static (L, data, size, ud) =>
+                    {
+                        NativeMemorySpan* copiedDataPtrRef = (NativeMemorySpan*)ud;
+                        if (copiedDataPtrRef->Ptr == null) {
+                            nuint capacity = (nuint)size * 2;
+                            copiedDataPtrRef->Ptr = (byte*) NativeMemory.Alloc(capacity);
+                            copiedDataPtrRef->Size = (nuint) size;
+                            copiedDataPtrRef->Capacity = capacity;
+                            NativeMemory.Copy(data, copiedDataPtrRef->Ptr, (nuint)size);
+                        } else {
+                            var nextSize = copiedDataPtrRef->Size + (nuint)size;
+                            if (nextSize > copiedDataPtrRef->Capacity) {
+                                //("Resizing", (int) copiedDataPtrRef->Size, (int) size).LogAsJson();
+                                nuint capacity = nextSize * 2;
+                                copiedDataPtrRef->Ptr = (byte*) NativeMemory.Realloc(copiedDataPtrRef->Ptr, capacity);
+                                copiedDataPtrRef->Capacity = capacity;
+                            }
+                            NativeMemory.Copy(data, &copiedDataPtrRef->Ptr[copiedDataPtrRef->Size], (nuint)size);
+                            copiedDataPtrRef->Size = nextSize;
+                        }
+
+                        return 0;
+                    },
+                    &ret
+                );
+
+                if (status != 0) {
+                    NativeMemory.Free(ret.Ptr);
+                    ret = default;
+                    throw new Exception("Failed to dump Lua bytecode.");
+                }
+            }
+
+            return ret;
+        }
+
         public unsafe void LoadStringWithSelene(ReadOnlySpan<byte> strUtf8, string? chunkName = null) {
+            chunkName = GetChunkName(chunkName);
             ReadOnlySpan<byte> code;
             if (LuaCtx.SeleneLoaded) {
+                // Most code does not need Selene syntax.
+                // We'll try to load the code without running it through Selene first,
+                // and retry with Selene in case of a syntax error.
+                // Saves a few seconds of load time on an install with a reasonably large amount of code mods.
+                fixed (byte* strFirstChar = &strUtf8[0]) {
+                    var stPreSelene = LuaImports.luaL_loadbufferx(lua, strFirstChar, (nuint)strUtf8.Length, chunkName, null);
+                    if (stPreSelene == LuaStatus.OK)
+                        return;
+                    if (stPreSelene != LuaStatus.ErrSyntax)
+                        throw new LuaException(lua);
+                }
+                lua.Pop(1); // Pop the error message
+
                 lua.GetGlobal("selene"u8);
                 var seleneLoc = lua.GetTop();
                 lua.PushString("parse"u8);
@@ -157,7 +221,7 @@ public static partial class LuaExt {
             }
 
             fixed (byte* strFirstChar = &code[0]) {
-                var st = LuaImports.luaL_loadbufferx(lua, strFirstChar, (nuint)code.Length, GetChunkName(chunkName), null);
+                var st = LuaImports.luaL_loadbufferx(lua, strFirstChar, (nuint)code.Length, chunkName, null);
                 if (st != LuaStatus.OK) {
                     throw new LuaException(lua);
                 }
@@ -169,9 +233,7 @@ public static partial class LuaExt {
         /// Calls <see cref="LoadStringWithSelene(Lua, string, string?)"/> with <paramref name="code"/> and <paramref name="chunkName"/>, then calls <see cref="PCallThrowIfError(Lua, int, int)"/>
         /// </summary>
         public void PCallStringThrowIfError(string code, string? chunkName = null, int arguments = 0, int results = 0) {
-            //using (_ = new ScopedStopwatch($"PCallStringThrowIfError.Selene[{chunkName}]"))
             lua.LoadStringWithSelene(code, chunkName);
-            //using (_ = new ScopedStopwatch($"PCallStringThrowIfError.Invoke[{chunkName}]"))
             lua.PCallThrowIfError(arguments, results);
         }
 

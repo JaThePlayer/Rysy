@@ -22,12 +22,7 @@ public class LuaCtx {
         "lonnShims/?.lua"
     };
 
-    public static LuaCtx CreateNew() {
-        LuaCtx luaCtx = new();
-        var lua = luaCtx.Lua;
-
-        SeleneLoaded = false;
-
+    public static void LoadSeleneInto(Lua lua) {
         // loadstring, but calling selene
         lua.Register("loadstring", (nint s) => {
             var lua = Lua.FromIntPtr(s);
@@ -168,7 +163,7 @@ public class LuaCtx {
             end
             return orig_pairs(t)
         end
-        """, "fix_luajit_ipairs");
+        """u8, "fix_luajit_ipairs");
 
         // Load selene
         lua.PCallStringThrowIfError("""
@@ -176,7 +171,15 @@ public class LuaCtx {
             selene.load(nil, true)
             _G.selene = selene
         """u8, "selene_loader");
+    }
 
+    public static LuaCtx CreateNew() {
+        LuaCtx luaCtx = new();
+        var lua = luaCtx.Lua;
+
+        SeleneLoaded = false;
+
+        LoadSeleneInto(lua);
         SeleneLoaded = true;
 
         lua.PCallStringThrowIfError($$"""
@@ -358,27 +361,16 @@ public class LuaCtx {
             var lib = lua.FastToString(1, callMetamethod: false);
             var modName = lua.FastToString(2, callMetamethod: false);
             var type = lua.FastToString(3, callMetamethod: false);
-            lua.Pop(3);
+            var dependency = lua.FastToString(4, callMetamethod: false);
+            lua.Pop(4);
 
             if (ModRegistry.GetModByName(modName) is not { } mod) {
                 lua.Error($"Mod {modName} not loaded!");
                 return 0;
             }
 
-            switch (type) {
-                case "entity":
-                    PlaceableRegistry.LoadLuaPluginFromModFile(mod, lib, trigger:  false);
-                    break;
-                case "trigger":
-                    PlaceableRegistry.LoadLuaPluginFromModFile(mod, lib, trigger: true);
-                    break;
-                case "style":
-                    PlaceableRegistry.LoadLuaEffectPlugin(mod, lib);
-                    break;
-                case "field":
-                    PlaceableRegistry.LoadLuaFieldTypePlugin(mod, lib);
-                    break;
-            }
+            Logger.Write("PlaceableRegistry.Lua", LogLevel.Info, $"Hot reloading {lib} as it depends on {dependency}");
+            PlaceableRegistry.LoadSingleLuaFile(mod, lib);
             
             return 0;
         });
