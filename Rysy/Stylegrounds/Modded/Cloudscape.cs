@@ -341,7 +341,7 @@ internal sealed record CloudscapeSprite(Cloudscape Scape) : ISprite {
                     return;
                 var atlas = CloudscapeResources.Atlas;
                 
-                var texture = (ModSubtexture)rng.ChooseFrom(atlas.GetSubtextures("").ToList());
+                var texture = (ModSubtexture)rng.ChooseFrom(atlas.GetSubtextures(""));
                 float halfHeight = texture.Height / 2f;
 
                 float centralAngle = texture.Width / radius;

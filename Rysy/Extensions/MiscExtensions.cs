@@ -33,12 +33,15 @@ public static class MiscExtensions {
         /// <summary>
         /// Converts this color to a <see cref="NumVector3"/>[R, G, B]
         /// </summary>
-        public NumVector3 ToNumVec3() => color.ToVector3().ToNumerics();
+        public NumVector3 ToNumVec3()
+            => new NumVector3(color.R, color.G, color.B) / 255.0f;
 
         /// <summary>
         /// Converts this color to a <see cref="NumVector4"/>[R, G, B, A]
         /// </summary>
-        public NumVector4 ToNumVec4() => color.ToVector4().ToNumerics();
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public NumVector4 ToNumVec4()
+            => new NumVector4(color.R, color.G, color.B, color.A) / 255.0f;
     }
 
     public static T[] ShallowClone<T>(this T[] array) => (T[]) array.Clone();

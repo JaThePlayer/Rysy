@@ -27,7 +27,6 @@ public class ZipMover : Entity, ISolid, IPlaceable {
     public virtual string LightPath(string baseDirectory, bool node = false) => $"{baseDirectory}/light{(node ? "03" : "01")}";
     public virtual string BlockPath(string baseDirectory) => $"{baseDirectory}/block";
     public virtual string InnerCogPath(string baseDirectory) => $"{baseDirectory}/innercog";
-    public virtual int InnerCogFrames => Moon ? 7 : 12;
 
     private float mod(float x, float m) {
         return (x % m + m) % m;
@@ -45,9 +44,10 @@ public class ZipMover : Entity, ISolid, IPlaceable {
         yield return ISprite.Rect(pos + Vector2.One, w - 2, h - 2, FillColor);
 
         var rot = 0f;
+        var innerCogSprites = Gfx.Atlas.GetSubtextures(InnerCogPath(baseDir));
         for (var y = 4; y <= h - 4; y += 8) {
             for (var x = 4; x <= w - 4; x += 8) {
-                var frame = (int)(mod(rot / MathHelper.PiOver2, 1f) * InnerCogFrames);
+                var frame = (int)(mod(rot / MathHelper.PiOver2, 1f) * innerCogSprites.Count);
                 
                 var clipTopLeft = Vector2.Max(new Vector2(8, 8) - new Vector2(x, y), Vector2.Zero);
                 var clipBottomRight = Vector2.Max(new Vector2(x, y) - new Vector2(w - 8, h - 8), Vector2.Zero);
@@ -56,7 +56,7 @@ public class ZipMover : Entity, ISolid, IPlaceable {
                     12 - (int)clipTopLeft.X - (int)clipBottomRight.X, 12 - (int)clipTopLeft.Y - (int)clipBottomRight.Y
                 );
 
-                yield return (ISprite.FromTexture(pos + new Vector2(x, y) - Vector2.One * 6 + clipTopLeft, $"{InnerCogPath(baseDir)}{frame:D2}") with {
+                yield return (ISprite.FromTexture(pos + new Vector2(x, y) - Vector2.One * 6 + clipTopLeft, innerCogSprites[frame]) with {
                     Color = Color.White * ((x + y) % 16 < 8 ? .5f : 1f),
                 }).CreateSubtexture(subtex);
                 

@@ -362,6 +362,17 @@ public static class ColorHelperExtensions {
 
             return new(cv.ToXna());
         }
+        
+        /// <summary>
+        /// Multiplies this color's channels by another color's channels, including alpha.
+        /// </summary>
+        public Color Multiply(Color other) {
+            return new Color(
+                (byte)(color.R * other.R / 255f), 
+                (byte)(color.G * other.G / 255f), 
+                (byte)(color.B * other.B / 255f), 
+                (byte)(color.A * other.A / 255f));
+        }
     }
 }
 

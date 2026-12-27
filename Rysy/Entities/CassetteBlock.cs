@@ -45,14 +45,10 @@ public class CassetteBlock : Entity, ISolid, IPlaceable {
         };
     }
 
-    private static Color Multiply(Color a, Color b) {
-        return new Color(a.R/255f * b.R/255f, a.G/255f * b.G/255f, a.B/255f * b.B/255f, a.A/255f * b.A/255f);
-    }
-
     public override IEnumerable<ISprite> GetSprites() {
         var index = Index;
         return [
-            ISprite.Rect(Pos + Vector2.UnitY * Height, Width, 2, Multiply(Color, ShadeColor)) with {
+            ISprite.Rect(Pos + Vector2.UnitY * Height, Width, 2, Color.Multiply(ShadeColor)) with {
                 Depth = 8990
             },
             ..ConnectedEntityHelper.GetSprites(this, Room.Entities

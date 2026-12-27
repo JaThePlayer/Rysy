@@ -82,6 +82,19 @@ public static class RandomExt {
 
             return values[random.Next(0, len - 1)];
         }
+        
+        public T ChooseFrom<T>(IReadOnlyList<T> values) {
+            var len = values.Count;
+
+            return values[random.Next(0, len - 1)];
+        }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public T ChooseFrom<T>(ReadOnlySpan<T> values) {
+            var len = values.Length;
+
+            return values[random.Next(0, len - 1)];
+        }
     }
 
     #region Splitmix64

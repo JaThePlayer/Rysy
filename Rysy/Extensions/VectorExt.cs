@@ -87,9 +87,9 @@ public static class VectorExt {
         }
     }
 
-    public static Vector2 ToXna(this NumVector2 v) => new(v.X, v.Y);
-    public static Vector3 ToXna(this NumVector3 v) => new(v.X, v.Y, v.Z);
-    public static Vector4 ToXna(this NumVector4 v) => new(v.X, v.Y, v.Z, v.W);
+    public static Vector2 ToXna(this NumVector2 v) => Unsafe.BitCast<NumVector2, Vector2>(v);
+    public static Vector3 ToXna(this NumVector3 v) => Unsafe.BitCast<NumVector3, Vector3>(v);
+    public static Vector4 ToXna(this NumVector4 v) => Unsafe.BitCast<NumVector4, Vector4>(v);
     
     public static ref NumVector2 AsNumerics(this ref XnaVector2 v) => ref Unsafe.As<XnaVector2, NumVector2>(ref v);
     
