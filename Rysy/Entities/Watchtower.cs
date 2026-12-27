@@ -14,7 +14,8 @@ public class Watchtower : SpriteEntity, IPlaceable {
 
     public static FieldList GetFields() => new(new {
         summit = false,
-        onlyY = false
+        onlyY = false,
+        onlyX = false
     });
 
     public static PlacementList GetPlacements() => [
