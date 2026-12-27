@@ -15,6 +15,9 @@ room.description.spaceSkipWrap=Whether to skip making the screen wrap around on 
 room.attribute.spaceSkipGravity=No Space Gravity
 room.description.spaceSkipGravity=Whether to skip making the gravity weaker in a Space room.
 
+triggers.cameraOffsetTrigger.attributes.description.xOnly=This trigger will only affect the X offset of the camera.
+triggers.cameraOffsetTrigger.attributes.description.yOnly=This trigger will only affect the Y offset of the camera.
+
 triggers.everest/teleportTrigger.placements.name.default=Teleport
 triggers.everest/teleportTrigger.placements.description.default=Teleports the player to a different room when entered.
 triggers.everest/teleportTrigger.attributes.name.nextLevel=Next Room
