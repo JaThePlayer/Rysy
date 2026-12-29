@@ -65,11 +65,12 @@ public static class LangRegistry {
     internal static Task LoadRysyBuiltinAsync() {
         Initialize();
         
-        return LoadFromModAsync(RysyPlatform.Current.GetRysyFilesystem(), isRysy: true);
+        return LoadFromModAsync(RysyPlatform.Current.GetRysyFilesystem());
     }
 
-    internal static Task LoadFromModAsync(IModFilesystem fs, bool isRysy) {
-        IEnumerable<string> files = fs.FindFilesInDirectoryRecursive(isRysy ? "lang" : "Loenn/lang", "lang");
+    internal static Task LoadFromModAsync(IModFilesystem fs) {
+        IEnumerable<string> files = fs.FindFilesInDirectoryRecursive("Loenn/lang", "lang")
+                            .Concat(fs.FindFilesInDirectoryRecursive("Rysy/lang", "lang"));
 
         foreach (var file in files.ToList()) {
             var langName = file.FilenameNoExt() ?? "en_gb";
@@ -87,7 +88,7 @@ public static class LangRegistry {
     }
     
     public static Task LoadFromModAsync(ModMeta mod) {
-        return LoadFromModAsync(mod.Filesystem, mod.IsRysy);
+        return LoadFromModAsync(mod.Filesystem);
     }
 
     public static void LoadFromLangFile(string name, string langFileContents) {
