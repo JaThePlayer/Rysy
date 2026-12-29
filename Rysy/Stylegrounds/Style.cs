@@ -92,7 +92,7 @@ public abstract class Style : IPackable, IName, IBindTarget, ILuaWrapper, IUntyp
     /// <returns></returns>
     public virtual IEnumerable<ISprite> GetPreviewSprites() {
         yield return new PicoTextRectSprite("No preview") {
-            Pos = new(0, 0, 100, 150),
+            Pos = PreviewRectangle(),
         };
     }
 

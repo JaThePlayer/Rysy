@@ -372,7 +372,7 @@ public class StylegroundWindow : Window, ISignalListener<MapSwapped>, ISignalLis
         ImGui.NextColumn();
 
         var previewW = Math.Min((int) ImGui.GetContentRegionAvail().X, 320); 
-        
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (ImGui.GetContentRegionAvail().X - previewW) / 2);
         ImGuiManager.XnaWidget("styleground_preview", previewW, 180, () => {
             if (_selections is [var selected]) {
                 if (_previewSprites is null) {
