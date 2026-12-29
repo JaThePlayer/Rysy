@@ -244,16 +244,17 @@ public static class ModRegistry {
         IsLoaded = false;
 
         foreach (var (_, mod) in ModsMutable) {
-            UnloadMod(mod);
+            UnloadMod(mod, disposeFilesystem: true);
         }
     }
 
-    private static void UnloadMod(ModMeta mod) {
+    private static void UnloadMod(ModMeta mod, bool disposeFilesystem) {
         mod.Module?.Unload();
         mod.Module?.ComponentRegistryScope.Dispose();
         mod.Module = null;
         mod.PluginAssembly = null;
-        mod.Filesystem.DisposeIfDisposable();
+        if (disposeFilesystem)
+            mod.Filesystem.DisposeIfDisposable();
         mod.AssemblyLoadContext = null!;
     }
 
@@ -368,7 +369,7 @@ public static class ModRegistry {
                     var watchedAsset = new WatchedAsset {
                         OnChanged = dllPath => {
                             Logger.Write(LogTag, LogLevel.Info, $"Hot reloading {mod.Name} because assembly {dllPath} changed.");
-                            UnloadMod(mod);
+                            UnloadMod(mod, disposeFilesystem: false);
                             LoadModRysySourceCodePlugins(mod, componentRegistry, registerFilewatch: false);
                         }
                     };
