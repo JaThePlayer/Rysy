@@ -7,13 +7,43 @@ using Rysy.Components;
 using Rysy.Gui;
 using Rysy.Helpers;
 using Rysy.Layers;
-using System.Text.Json;
+using Rysy.Selections;
 
 namespace Rysy.Tools;
 
+internal class ScriptToolEditorLayer(string name, Func<Map, IReadOnlyList<Room>> selector) : EditorLayer() {
+    public Func<Map, IReadOnlyList<Room>> RoomSelector => selector;
+
+    public override string Name => name;
+
+    public override SelectionLayer SelectionLayer => SelectionLayer.None;
+
+    public override IReadOnlyList<object> GetContents(Room room) {
+        return [];
+    }
+
+    public override Searchable GetMaterialSearchable(object material) {
+        if (material is Script s) {
+            return new Searchable(s.Name);
+        }
+
+        return new Searchable(material.ToStringInvariant());
+    }
+
+    public override ITooltip? GetMaterialTooltip(object material) {
+        if (material is Script s) {
+            return new Tooltip(s.Tooltip);
+        }
+
+        return null;
+    }
+}
+
 public class ScriptTool : Tool, ISignalListener<ScriptReloaded> {
-    public static EditorLayer CurrentRoomLayer { get; } = new FakeLayer("Current Room");
-    public static EditorLayer AllRoomsLayer { get; } = new FakeLayer("All Rooms");
+    public static EditorLayer CurrentRoomLayer { get; }
+        = new ScriptToolEditorLayer("Current Room", static _ => EditorState.Current?.CurrentRoom is { } room ? new List<Room>() { room } : []);
+
+    public static EditorLayer AllRoomsLayer { get; } = new ScriptToolEditorLayer("All Rooms", map => map.Rooms);
     
     public ScriptRegistry Registry => field ??= ToolHandler.ComponentRegistry.AddIfMissing<ScriptRegistry>();
 
@@ -68,32 +98,39 @@ public class ScriptTool : Tool, ISignalListener<ScriptReloaded> {
     public override void RenderOverlay() {
     }
 
-    private void RunScript(Script script, Dictionary<string, object>? fieldValues, Vector2 roomPos) {
-        var args = new ScriptArgs();
+    public static void RunScriptShowWindowIfNeeded(Script script, Vector2 roomPos, IReadOnlyList<Room> rooms, IHistoryHandler history, IRysyLogger logger) {
+        var fields = script.Parameters;
 
-        args.Args = new DictionaryUntypedData(fieldValues ?? new());
-        args.RoomPos = roomPos;
+        if (fields is { }) {
+            var form = new FormWindow(fields, "rysy.scripts.scriptParameters".TranslateFormatted(script.Name));
+            form.SaveChangesButtonName = "rysy.scripts.runScript";
+            form.SaveChangesButtonIcon = ImGuiIcons.Play;
 
-        var layer = Layer;
-        IReadOnlyList<Room>? rooms;
-        if (layer.Name == CurrentRoomLayer.Name)
-            rooms = EditorState.CurrentRoom is { } ? new List<Room>() { EditorState.CurrentRoom } : null;
-        else if (layer.Name == AllRoomsLayer.Name) {
-            rooms = EditorState.Map?.Rooms;
+            form.OnChanged = (edited) => {
+                RunScript(script, form.GetAllValues(), roomPos, rooms, history, logger);
+            };
+
+            RysyEngine.Scene.AddWindow(form);
         } else {
-            throw new NotImplementedException(layer.Name);
+            RunScript(script, fieldValues: null, roomPos, rooms, history, logger);
         }
+    }
 
-        if (rooms is null) {
+    public static void RunScript(Script script, Dictionary<string, object>? fieldValues, Vector2 roomPos, IReadOnlyList<Room> rooms, IHistoryHandler history, IRysyLogger logger) {
+        if (rooms is null or []) {
             return;
         }
+
+        var args = new ScriptArgs() {
+            Args = new DictionaryUntypedData(fieldValues ?? new()),
+            RoomPos = roomPos,
+            Rooms = rooms,
+        };
 
         if (script.CallRun) {
             var actions = new List<IHistoryAction>();
 
-            args.Rooms = rooms;
-
-            if (!CallPrerun(script, args, out var prerunAction))
+            if (!CallPrerun(script, args, out var prerunAction, logger))
                 return; // if prerun crashed, don't call Run, just in case
 
             if (prerunAction is { }) {
@@ -114,23 +151,22 @@ public class ScriptTool : Tool, ISignalListener<ScriptReloaded> {
                     if (script.Run(clone, args))
                         actions.Add(new SwapRoomAction(room, clone));
                 } catch (Exception e) {
-                    Logger.Error(e, $"Failed running script's Run method in room {room.Name}");
+                    logger.Error(e, $"Failed running script's Run method in room {room.Name}");
                     CreateCrashWindow(e);
                 }
             }
 
-            History.ApplyNewAction(actions.MergeActions());
+            history.ApplyNewAction(actions.MergeActions());
         } else {
             // no need to clone the rooms, prerun should handle ctrl+z on its own.
-            args.Rooms = rooms;
-            CallPrerun(script, args, out var action);
+            CallPrerun(script, args, out var action, logger);
             if (action is { }) {
-                History.ApplyNewAction(action);
+                history.ApplyNewAction(action);
             }
         }
     }
 
-    private bool CallPrerun(Script script, ScriptArgs args, out IHistoryAction? returnedAction) {
+    private static bool CallPrerun(Script script, ScriptArgs args, out IHistoryAction? returnedAction, IRysyLogger logger) {
         returnedAction = null;
 
         try {
@@ -139,7 +175,7 @@ public class ScriptTool : Tool, ISignalListener<ScriptReloaded> {
             }
             return true;
         } catch (Exception e) {
-            Logger.Error(e, $"Failed running script's Prerun method");
+            logger.Error(e, $"Failed running script's Prerun method");
             CreateCrashWindow(e);
             return false;
         }
@@ -153,6 +189,11 @@ public class ScriptTool : Tool, ISignalListener<ScriptReloaded> {
         }));
     }
 
+    private IReadOnlyList<Room> GetTargetRooms(IEditorLayer layer, Map? map) => layer switch {
+        ScriptToolEditorLayer scriptToolEditorLayer => scriptToolEditorLayer.RoomSelector(map ?? Map.DummyMap),
+        _ => [],
+    };
+
     public override void Update(Camera camera, Room? room) {
         if (room is null)
             return;
@@ -161,22 +202,8 @@ public class ScriptTool : Tool, ISignalListener<ScriptReloaded> {
             return;
 
         if (Input.Mouse.Left.Clicked()) {
-            var fields = script.Parameters;
             var roomPos = room.WorldToRoomPos(camera, Input.Mouse.Pos.ToVector2()).Snap(8);
-
-            if (fields is { }) {
-                var form = new FormWindow(fields, "rysy.scripts.scriptParameters".TranslateFormatted(script.Name));
-                form.SaveChangesButtonName = "rysy.scripts.runScript";
-                form.SaveChangesButtonIcon = ImGuiIcons.Play;
-
-                form.OnChanged = (edited) => {
-                    RunScript(script, form.GetAllValues(), roomPos);
-                };
-
-                RysyEngine.Scene.AddWindow(form);
-            } else {
-                RunScript(script, fieldValues: null, roomPos);
-            }
+            RunScriptShowWindowIfNeeded(script, roomPos, GetTargetRooms(Layer, EditorState.Current?.Map), History, Logger);
         }
     }
 

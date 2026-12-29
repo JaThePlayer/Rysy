@@ -35,16 +35,16 @@ public abstract class Script : IName {
 }
 
 public record class ScriptArgs {
-    public IReadOnlyList<Room> Rooms { get; internal set; }
+    public IReadOnlyList<Room> Rooms { get; init; }
 
-    public IUntypedData Args { get; internal set; }
+    public IUntypedData Args { get; init; }
 
     /// <summary>
     /// The location in the room in which the script got ran
     /// </summary>
-    public Vector2 RoomPos { get; internal set; }
+    public Vector2 RoomPos { get; init; }
 
-    public EditorState EditorState { get; internal set; }
+    public EditorState EditorState { get; init; }
 
     /// <summary>
     /// Gets the value of script parameter <paramref name="name"/>, casted to T.
