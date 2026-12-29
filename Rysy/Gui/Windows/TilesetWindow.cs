@@ -12,7 +12,7 @@ using Rysy.Signals;
 
 namespace Rysy.Gui.Windows;
 
-public sealed class TilesetWindow : Window, ISignalListener<HistoryActionApplied>, ISignalListener<HistoryActionUndone> {
+public sealed class TilesetWindow : Window, ISignalListener<HistoryChanged> {
     private readonly EditorState _editorState;
 
     internal enum Tabs {
@@ -57,13 +57,13 @@ public sealed class TilesetWindow : Window, ISignalListener<HistoryActionApplied
     }
 
     private readonly HotkeyHandler _hotkeyHandler;
-    private IHistoryHandler? _history;
+    private readonly IHistoryHandler _history;
 
-    private bool Bg
-        => _tab == Tabs.Bg;
+    private bool Bg => _tab == Tabs.Bg;
 
     public TilesetWindow(EditorState editorState) : base("rysy.tilesetWindow.name".Translate(), new(1200, 800)) {
         _editorState = editorState;
+        _history = editorState.History;
         _hotkeyHandler = new(Input.Global, HotkeyHandler.ImGuiModes.Ignore);
         _hotkeyHandler.AddHotkeyFromSettings("delete", "delete", DeleteSelections);
         
@@ -72,8 +72,6 @@ public sealed class TilesetWindow : Window, ISignalListener<HistoryActionApplied
        // HotkeyHandler.AddHotkeyFromSettings("copy", "ctrl+c", CopySelections);
        // HotkeyHandler.AddHotkeyFromSettings("paste", "ctrl+v", PasteSelections);
        // HotkeyHandler.AddHotkeyFromSettings("cut", "ctrl+x", CutSelections);
-       
-       _hotkeyHandler.AddHistoryHotkeys(() => _history?.Undo(), () => _history?.Redo(), () => Save());
     }
 
     private void HistoryHook() {
@@ -81,7 +79,6 @@ public sealed class TilesetWindow : Window, ISignalListener<HistoryActionApplied
         if (prop is { }) {
             _form?.ReevaluateChanged(prop.FakeData.Inner);
         }
-        Save();
     }
 
     private TileEditorLayer GetTileEditorLayer(bool bg) => bg ? EditorLayers.Bg : EditorLayers.Fg;
@@ -146,7 +143,7 @@ public sealed class TilesetWindow : Window, ISignalListener<HistoryActionApplied
             form.Exists = prop.FakeData.Has;
             form.OnChanged = (edited) => {
                 FormProp?.FakeData.SetOverlay(null);
-                _history?.ApplyNewAction(new TilesetChangedAction(_formPropId, Bg, new(edited)));
+                _history.ApplyNewAction(new TilesetChangedAction(_formPropId, Bg, new(edited)));
 
                 Save();
             };
@@ -170,7 +167,7 @@ public sealed class TilesetWindow : Window, ISignalListener<HistoryActionApplied
             form.Exists = propAnim.FakeData.Has;
             form.OnChanged = (edited) => {
                 FormProp?.FakeData.SetOverlay(null);
-                _history?.ApplyNewAction(new AnimatedTileChangedAction(propAnim.Name, new(edited)));
+                _history.ApplyNewAction(new AnimatedTileChangedAction(propAnim.Name, new(edited)));
 
                 Save();
             };
@@ -238,12 +235,6 @@ public sealed class TilesetWindow : Window, ISignalListener<HistoryActionApplied
             ImGuiManager.TranslatedText("rysy.tilesetWindow.needToBeInMap");
             return;
         }
-
-        if (_history?.Map != map) {
-            _history = null;
-        }
-
-        _history ??= new HistoryHandler(map);
         
         base.Render();
         
@@ -359,7 +350,7 @@ public sealed class TilesetWindow : Window, ISignalListener<HistoryActionApplied
     private void RemoveEntry(AnimatedTileData tile) {
         if (FormProp == tile)
             SetSelection(null);
-        _history?.ApplyNewAction(new RemoveAnimatedTileAction(tile.Name));
+        _history.ApplyNewAction(new RemoveAnimatedTileAction(tile.Name));
     }
     
     private void RemoveEntry(char entryId, bool bg) {
@@ -379,7 +370,7 @@ public sealed class TilesetWindow : Window, ISignalListener<HistoryActionApplied
                     ImGuiManager.TranslatedTextWrapped("rysy.tilesetWindow.removeSourceTexture");
                 }, new(400, ImGui.GetTextLineHeightWithSpacing() * 4 + ImGui.GetFrameHeightWithSpacing() * 2), bottomBarFunc: (w) => {
                     if (ImGuiManager.TranslatedButton("rysy.ok")) {
-                        _history?.ApplyNewAction(new RemoveTilesetAction(entryId, Bg, removeSourceTexture: true));
+                        _history.ApplyNewAction(new RemoveTilesetAction(entryId, Bg, removeSourceTexture: true));
                         if (_formPropId == entryId)
                             SetSelection(null);
                         w.RemoveSelf();
@@ -387,7 +378,7 @@ public sealed class TilesetWindow : Window, ISignalListener<HistoryActionApplied
                     
                     ImGui.SameLine();
                     if (ImGuiManager.TranslatedButton("rysy.no")) {
-                        _history?.ApplyNewAction(new RemoveTilesetAction(entryId, Bg, removeSourceTexture: false));
+                        _history.ApplyNewAction(new RemoveTilesetAction(entryId, Bg, removeSourceTexture: false));
                         if (_formPropId == entryId)
                             SetSelection(null);
                         w.RemoveSelf();
@@ -399,7 +390,7 @@ public sealed class TilesetWindow : Window, ISignalListener<HistoryActionApplied
                     }
                 }));
         } else {
-            _history?.ApplyNewAction(new RemoveTilesetAction(entryId, Bg, removeSourceTexture: false));
+            _history.ApplyNewAction(new RemoveTilesetAction(entryId, Bg, removeSourceTexture: false));
             if (_formPropId == entryId)
                 SetSelection(null);
         }
@@ -573,11 +564,11 @@ public sealed class TilesetWindow : Window, ISignalListener<HistoryActionApplied
                 }
             } else if (_tab is Tabs.AnimatedTiles) {
                 if (ImGuiManager.TranslatedButton("rysy.animTileImport.new")) {
-                    RysyState.Scene.AddWindowIfNeeded(() => new ExistingSpriteAnimatedTileImportWindow(_history!, Map));
+                    RysyState.Scene.AddWindowIfNeeded(() => new ExistingSpriteAnimatedTileImportWindow(_history, Map));
                     ImGui.CloseCurrentPopup();
                 }
                 if (ImGuiManager.TranslatedButton("rysy.animTileImport.importFromXml")) {
-                    RysyState.Scene.AddWindowIfNeeded(() => new XmlSnippetAnimatedTileImportWindow(_history!));
+                    RysyState.Scene.AddWindowIfNeeded(() => new XmlSnippetAnimatedTileImportWindow(_history));
                     ImGui.CloseCurrentPopup();
                 }
             }
@@ -602,16 +593,9 @@ public sealed class TilesetWindow : Window, ISignalListener<HistoryActionApplied
         }
     }
 
-    public void OnSignal(HistoryActionApplied signal)
+    public void OnSignal(HistoryChanged signal)
     {
         HistoryHook();
-        _history = signal.Handler;
-    }
-
-    public void OnSignal(HistoryActionUndone signal)
-    {
-        HistoryHook();
-        _history = signal.Handler;
     }
 }
 
