@@ -174,12 +174,12 @@ public class EntityPropertyWindow : FormWindow, ISignalListener<HistoryChanged> 
         ReevaluateChanged(Main.EntityData);
 
         // If the entity we're editing is removed from the room, remove the window.
-        if (Main.Room.TryGetEntityById(Main.Id) != Main)
+        if (!Main.Room.ContainsEntitylike(Main))
             RemoveSelf();
 
         for (int i = All.Count - 1; i >= 0; i--) {
             var e = All[i];
-            if (e.Room.TryGetEntityById(e.Id) != e) {
+            if (!e.Room.ContainsEntitylike(e)) {
                 OnEntityRemovedFromPropertyWindow(e);
                 All.RemoveAt(i);
             }

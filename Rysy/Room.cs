@@ -162,7 +162,13 @@ public sealed class Room : IPackable, ILuaWrapper {
         return 1;
     }
 
-    public Entity? TryGetEntityById(int id) => Entities.FirstOrDefault(e => e.Id == id);
+    public Entity? TryGetEntityById(int id)
+        => Entities.FirstOrDefault(e => e.Id == id)
+        ?? Triggers.FirstOrDefault(e => e.Id == id);
+
+    public bool ContainsEntitylike(Entity entity) {
+        return entity.Room == this && entity.GetRoomList().Contains(entity);
+    }
 
     public void Unpack(BinaryPacker.Element from) {
         Attributes = new(from);
