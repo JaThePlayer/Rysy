@@ -8,7 +8,7 @@ using Rysy.Stylegrounds;
 
 namespace Rysy.Gui.Windows;
 
-public class StylegroundWindow : Window, ISignalListener<MapSwapped> {
+public class StylegroundWindow : Window, ISignalListener<MapSwapped>, ISignalListener<HistoryChanged> {
     private readonly DragDropCtx<Style> _dragDropCtx = new("styles");
     
     private readonly IHistoryHandler _history;
@@ -34,18 +34,9 @@ public class StylegroundWindow : Window, ISignalListener<MapSwapped> {
 
     public StylegroundWindow(EditorState editorState, IHistoryHandler history) : base("rysy.stylegrounds.windowName".Translate(), new(1200, 800)) {
         _history = history;
-
         _map = editorState.Map!;
 
-        var historyHook = () => {
-            _form?.ReevaluateChanged(_formStyle!.Data.Inner);
-            _map.Style.ClearFakePreviewData();
-        };
-        history.OnApply += historyHook;
-        history.OnUndo += historyHook;
         SetRemoveAction((w) => {
-            _history.OnApply -= historyHook;
-            _history.OnUndo -= historyHook;
             _map.Style.ClearFakePreviewData();
         });
 
@@ -71,6 +62,10 @@ public class StylegroundWindow : Window, ISignalListener<MapSwapped> {
         };
 
         _fakeBackgroundStyle = new FakeBackgroundStyle(_map);
+    }
+
+    protected override bool Save() {
+        return (_form?.SaveExternallyIfValid() ?? true) && base.Save();
     }
 
     private IEnumerable<FakeStyle> GetFakeStyles(bool fg) => fg ? [] : [ _fakeBackgroundStyle ];
@@ -676,6 +671,11 @@ public class StylegroundWindow : Window, ISignalListener<MapSwapped> {
 
     void ISignalListener<MapSwapped>.OnSignal(MapSwapped signal) {
         RemoveSelf();
+    }
+
+    public void OnSignal(HistoryChanged signal) {
+        _form?.ReevaluateChanged(_formStyle!.Data.Inner);
+        _map.Style.ClearFakePreviewData();
     }
 }
 

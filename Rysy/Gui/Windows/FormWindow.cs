@@ -48,6 +48,8 @@ public class FormWindow : Window {
         return true;
     }
 
+    public bool SaveExternallyIfValid() => Save();
+
     private void ForceSave() {
         OnChanged?.Invoke(EditedValues);
 
