@@ -441,12 +441,14 @@ public class StylegroundWindow : Window, ISignalListener<MapSwapped>, ISignalLis
         ImGui.TableSetupColumn("Rooms", ImGuiTableColumnFlags.WidthFixed, textBaseWidth * 12f);
         ImGui.TableHeadersRow();
 
+        var ctx = new StylegroundRenderCtx(EditorState.Current?.CurrentRoom ?? Room.DummyRoom, Camera.Dummy, Animate: true);
+
         foreach (var fakeStyle in GetFakeStyles(fg)) {
-            RenderStyleImgui(fakeStyle, false);
+            RenderStyleImgui(fakeStyle, ctx, false);
         }
         
         foreach (var style in styles) {
-            RenderStyleImgui(style, canDragDrop: AreSelectionsSequentialAndInSameFolder());
+            RenderStyleImgui(style, ctx, canDragDrop: AreSelectionsSequentialAndInSameFolder());
         }
 
         ImGui.TableNextRow();
@@ -461,8 +463,12 @@ public class StylegroundWindow : Window, ISignalListener<MapSwapped>, ISignalLis
         ImGui.EndChild();
     }
 
-    private void RenderStyleImgui(Style style, bool canDragDrop) {
+    private void RenderStyleImgui(Style style, StylegroundRenderCtx ctx, bool canDragDrop) {
         var id = style.GetHashCode();
+        var isVisible = style.Visible(ctx);
+
+        // Highlight currently visible stylegrounds in green.
+        IThemeColor dotColor = isVisible ? ThemeColors.FormEditedColor : ThemeColors.FormNullColor;
 
         ImGui.TableNextRow();
 
@@ -473,7 +479,9 @@ public class StylegroundWindow : Window, ISignalListener<MapSwapped>, ISignalLis
                 flags |= ImGuiTreeNodeFlags.Selected;
             }
 
-            var open = ImGui.TreeNodeEx($"##{id}", flags);
+            bool open;
+            using (_ = ScopedImGui.Color(ImGuiCol.Text, Theme, dotColor))
+                open = ImGui.TreeNodeEx($"##{id}", flags);
             var clicked = ImGui.IsItemClicked();
             if (canDragDrop && ImGui.IsItemHovered()) {
                 ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
@@ -509,7 +517,7 @@ public class StylegroundWindow : Window, ISignalListener<MapSwapped>, ISignalLis
             if (open) {
                 foreach (var innerStyle in apply.Styles) {
                     // Only allow dragging and dropping inside the folder if the folder isn't currently selected.
-                    RenderStyleImgui(innerStyle, canDragDrop && !_selections.Contains(apply));
+                    RenderStyleImgui(innerStyle, ctx, canDragDrop && !_selections.Contains(apply));
                 }
 
                 ImGui.TableNextRow();
@@ -544,7 +552,9 @@ public class StylegroundWindow : Window, ISignalListener<MapSwapped>, ISignalLis
                 flags |= ImGuiTreeNodeFlags.Selected;
             }
 
-            var open = ImGui.TreeNodeEx($"##{id}", flags);
+            bool open;
+            using (_ = ScopedImGui.Color(ImGuiCol.Text, Theme, dotColor))
+                open = ImGui.TreeNodeEx($"##{id}", flags);
             var clicked = ImGui.IsItemClicked();
 
             if (canDragDrop && ImGui.IsItemHovered()) {
@@ -701,6 +711,10 @@ internal sealed class FakeBackgroundStyle : FakeStyle, IPlaceable {
     }
 
     private Color BackgroundColor => Data.GetColor("color", Color.Black, ColorFormat.Rgb);
+
+    public override bool Visible(StylegroundRenderCtx ctx) {
+        return true;
+    }
 
     public override void OnChanged(EntityDataChangeCtx changeCtx) {
        _map.Style.BackgroundColor = BackgroundColor;

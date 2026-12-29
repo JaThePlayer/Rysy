@@ -4,6 +4,8 @@ using Rysy.Signals;
 namespace Rysy.Graphics;
 
 public class Camera : ISignalListener<ViewportChanged> {
+    public static Camera Dummy { get; } = new();
+
     private XnaVector2 _pos;
     public XnaVector2 Pos => _pos;
 
