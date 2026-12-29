@@ -1,4 +1,6 @@
-﻿using System.Text;
+﻿using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Text;
 
 namespace Rysy.LuaSupport;
 
@@ -17,10 +19,12 @@ static struct luaL_Reg funcs[] = {
 };
      */
 
-    public static void Register(Lua lua) {
-        lua.Register("__RYSY_utf8_load", CreateLib);
+    public static unsafe void Register(Lua lua) {
+        lua.Register("__RYSY_utf8_load"u8, &CreateLib);
     }
 
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int Len(Lua lua) {
         var str = lua.DangerousToStringIntoUtf8InLuaMemory(1);
         
@@ -37,7 +41,9 @@ static struct luaL_Reg funcs[] = {
     private static bool iscont(byte p) {
         return (p & 0xC0) == 0x80;
     }
-        
+    
+    
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int Offset(Lua lua) {
         var s = lua.DangerousToStringIntoUtf8InLuaMemory(1);
         var n = lua.ToInteger(2);
@@ -104,6 +110,7 @@ static struct luaL_Reg funcs[] = {
         return s + 1;  /* +1 to include first byte */
     }
 
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int Codepoint(Lua L) {
         var s = L.CheckLString(1, out var len) ?? "";
         var posi = u_posrelat((int)L.OptInteger(2, 1), (int)len);
@@ -167,6 +174,7 @@ static struct luaL_Reg funcs[] = {
         L.PushBuffer(new ReadOnlySpan<byte>(buff + UTF8BUFFSZ - l, l));
     }
 
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int utfchar (Lua L) {
         int n = L.GetTop();  /* number of arguments */
         if (n == 1)  /* optimize common case of single char */
@@ -184,21 +192,21 @@ static struct luaL_Reg funcs[] = {
         return 1;
     }
 
-    private static int CreateLib(IntPtr s) {
-        Lua lua = Lua.FromIntPtr(s);
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static unsafe int CreateLib(Lua lua) {
         lua.CreateTable(0, 5);
         var t = lua.GetTop();
         
-        lua.PushCFunction(Len);
+        lua.PushCFunctionPtr(&Len);
         lua.SetField(t, "len");
         
-        lua.PushCFunction(Offset);
+        lua.PushCFunctionPtr(&Offset);
         lua.SetField(t, "offset");
         
-        lua.PushCFunction(Codepoint);
+        lua.PushCFunctionPtr(&Codepoint);
         lua.SetField(t, "codepoint");
         
-        lua.PushCFunction(utfchar);
+        lua.PushCFunctionPtr(&utfchar);
         lua.SetField(t, "char");
         
         return 1;

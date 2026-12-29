@@ -367,6 +367,10 @@ internal static unsafe partial class LuaImports {
 
     [LibraryImport(LibraryName, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void lua_setfield(Lua l, int idx, byte* k);
+
+    [LibraryImport(LibraryName, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void lua_rawset(Lua l, int idx);
 
     [LibraryImport(LibraryName, StringMarshalling = StringMarshalling.Utf8)]
@@ -496,6 +500,11 @@ internal static unsafe partial class LuaImports {
 
     public static void lua_setglobal(Lua l, string s) {
         lua_setfield(l, LUA_GLOBALSINDEX, s);
+    }
+
+    public static unsafe void lua_setglobal(Lua l, ReadOnlySpan<byte> s) {
+        fixed (byte* ptr = &s[0])
+            lua_setfield(l, LUA_GLOBALSINDEX, ptr);
     }
 
     public static void lua_getglobal(Lua l, string s) {

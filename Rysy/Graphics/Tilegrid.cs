@@ -1,9 +1,10 @@
-﻿using KeraLua;
-using Rysy.Helpers;
+﻿using Rysy.Helpers;
 using Rysy.Layers;
 using Rysy.LuaSupport;
 using Rysy.Selections;
 using System.Collections;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace Rysy.Graphics;
@@ -368,9 +369,8 @@ public class Tilegrid : ILuaWrapper {
     #endregion
     
     private sealed record class MatrixLuaWrapper(Tilegrid Grid) : ILuaWrapper {
-        private static int Get(nint n) {
-            var lua = Lua.FromIntPtr(n);
-
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static int Get(Lua lua) {
             var wrapper = lua.UnboxWrapper<MatrixLuaWrapper>(1);
             var x = (int) lua.ToInteger(2);
             var y = (int) lua.ToInteger(3);
@@ -391,10 +391,10 @@ public class Tilegrid : ILuaWrapper {
             return 1;
         }
 
-        public int LuaIndex(Lua lua, ReadOnlySpan<char> key) {
+        public unsafe int LuaIndex(Lua lua, ReadOnlySpan<char> key) {
             switch (key) {
                 case "get":
-                    lua.PushCFunction(Get);
+                    lua.PushCFunctionPtr(&Get);
                     return 1;
             }
 

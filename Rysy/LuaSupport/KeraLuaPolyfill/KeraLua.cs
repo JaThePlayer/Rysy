@@ -1,4 +1,6 @@
-﻿namespace KeraLua;
+﻿global using unsafe LuaCFunctionPtr = delegate* unmanaged[Cdecl]<Rysy.LuaSupport.KeraLuaPolyfill.Lua, int>;
+
+namespace KeraLua;
 
 /// <summary>
 /// Lua Load/Call status return

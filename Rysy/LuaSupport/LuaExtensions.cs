@@ -98,7 +98,7 @@ public static partial class LuaExt {
         return $"@{chunkName}";
     }
 
-    public struct NativeMemorySpan {
+    public unsafe struct NativeMemorySpan {
         public byte* Ptr;
 
         public nuint Size;
@@ -246,6 +246,7 @@ public static partial class LuaExt {
         }
     }
 
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int ErrorFunc(Lua state) {
         state.Traceback(state, state.ToString(state.GetTop()), 1);
         return 1;
@@ -260,7 +261,9 @@ public static partial class LuaExt {
         public void PCallThrowIfError(int arguments = 0, int results = 0) {
             var targetIdx = lua.GetTop() - arguments;
 
-            lua.PushCFunction(ErrorFunc);
+            unsafe {
+                lua.PushCFunctionPtr(&ErrorFunc);
+            }
             lua.Insert(targetIdx);
 
             var result = lua.PCall(arguments, results, targetIdx);
@@ -602,9 +605,6 @@ public static partial class LuaExt {
                 case LuaRef r:
                     r.PushToStack(lua);
                     break;
-                case LuaFunction del:
-                    lua.PushCFunction(del);
-                    break;
                 case List<object> objList:
                     lua.PushWrapper(new ListWrapper<object>(objList));
                     break;
@@ -939,9 +939,6 @@ public static partial class LuaExt {
         }
     }
 
-    //private static nint _nextNeoWrapperId = nint.MinValue;
-    //internal static readonly Dictionary<nint, ILuaWrapper> NeoWrappers = new();
-    //private static int _nextNeoWrapperId = 0;
     private static readonly Lock NeoWrapperLock = new();
     private static readonly Stack<int> ReusableNeoWrapperIds = new();
     
@@ -965,11 +962,9 @@ public static partial class LuaExt {
         public int Id;
     }
 
-    private static unsafe int GcNeoWrapper(nint s) {
-        var lua = Lua.FromIntPtr(s);
-
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static unsafe int GcNeoWrapper(Lua lua) {
         var wrapper = (NeoWrapper*)lua.ToUserData(1);
-        //NeoWrappers.Remove(wrapper->Id);
         lock (NeoWrapperLock) {
             WrapperObjToId.Remove(NeoWrappers[wrapper->Id]!);
             NeoWrapperCount--;
@@ -987,9 +982,8 @@ public static partial class LuaExt {
         return 0;
     }
     
-    private static int IndexNeoWrapper(nint s) {
-        var lua = Lua.FromIntPtr(s);
-
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static int IndexNeoWrapper(Lua lua) {
         var obj = lua.UnboxWrapper(1);
         
         var top = -1;
@@ -1069,123 +1063,111 @@ public static partial class LuaExt {
             int metatableStackLoc = state.GetTop();
             
             state.PushString("__index"u8);
-            state.PushCFunction(IndexNeoWrapper);
+            state.PushCFunctionPtr(&IndexNeoWrapper);
             state.SetTable(metatableStackLoc);
             
             state.PushString("__gc"u8);
-            state.PushCFunction(GcNeoWrapper);
+            state.PushCFunctionPtr(&GcNeoWrapper);
             state.SetTable(metatableStackLoc);
 
             state.PushString("__newindex"u8);
-            state.PushCFunction(static (nint s) => {
-                var lua = Lua.FromIntPtr(s);
-
-                var wrapper = lua.UnboxWrapper(1) ?? throw new LuaException(lua, $"Tried to index null wrapper");
-                var value = lua.ToCSharp(3, makeLuaFuncRefs: true);
-                const int keyPos = 2;
-                //var top = lua.GetTop();
-
-                switch (lua.Type(keyPos)) {
-                    case LuaType.Number:
-                        wrapper.LuaNewIndex(lua, lua.ToInteger(keyPos), value);
-                        break;
-                    case LuaType.String:
-                        var str = lua.ToStringInto(keyPos, Interpolator.Shared, callMetamethod: false);
-                        wrapper.LuaNewIndex(lua, str, value);
-                        break;
-                    default:
-                        throw new NotImplementedException($"Can't newindex LuaWrapper with {lua.FastToString(keyPos)} [type: {lua.Type(keyPos)}].");
-                }
-                return 0;
-            });
+            state.PushCFunctionPtr(&NewIndexNeoWrapper);
             state.SetTable(metatableStackLoc);
 
             // # operator
             state.PushString("__len"u8);
-            state.PushCFunction(static (nint s) => {
-                var lua = Lua.FromIntPtr(s);
-
-                var wrapper = lua.UnboxWrapper(1);
-
-                return wrapper.LuaLen(lua);
-            });
+            state.PushCFunctionPtr(&LenNeoWrapper);
             state.SetTable(metatableStackLoc);
-
-            // equality operator
-            /*
-            state.PushString("__eq"u8);
-            state.PushCFunction(static (nint s) => {
-                var lua = Lua.FromIntPtr(s);
-
-                if (lua.TryUnboxWrapper(2, out var b)) {
-                    var a = lua.UnboxWrapper(1);
-                    lua.PushBoolean(ReferenceEquals(a, b));
-                } else {
-                    lua.PushBoolean(false);
-                }
-
-                return 1;
-            });
-            state.SetTable(metatableStackLoc);
-            */
             
             // tostring
             state.PushString("__tostring"u8);
-            state.PushCFunction(static (nint s) => {
-                var lua = Lua.FromIntPtr(s);
-                var wrapper = lua.UnboxWrapper(1);
-                
-                lua.PushString(wrapper.ToStringInvariant());
-                return 1;
-            });
+            state.PushCFunctionPtr(&ToStringNeoWrapper);
             state.SetTable(metatableStackLoc);
             
             // pairs
             state.PushString("__pairs"u8);
-            state.PushCFunction(static (nint s) => {
-                var lua = Lua.FromIntPtr(s);
-                var wrapper = lua.UnboxWrapper(1);
-                
-                lua.PushCFunction(Next);
-                lua.PushWrapper(wrapper);
-                lua.PushNil();
-                
-                return 3;
-
-                static int Next(nint s) {
-                    var lua = Lua.FromIntPtr(s);
-                    var wrapper = lua.UnboxWrapper(1);
-                    var key = lua.ToCSharp(2, makeLuaFuncRefs: true);
-
-                    return wrapper.LuaNext(lua, key);
-                }
-            });
+            state.PushCFunctionPtr(&PairsNeoWrapper);
             state.SetTable(metatableStackLoc);
             
             // ipairs
             state.PushString("__ipairs"u8);
-            state.PushCFunction(static (nint s) => {
-                var lua = Lua.FromIntPtr(s);
-                var wrapper = lua.UnboxWrapper(1);
-                
-                lua.PushCFunction(Next);
-                lua.PushWrapper(wrapper);
-                lua.PushInteger(0);
-                
-                return 3;
-
-                static int Next(nint s) {
-                    var lua = Lua.FromIntPtr(s);
-                    var wrapper = lua.UnboxWrapper(1);
-                    var key = (int)lua.ToInteger(2);
-
-                    return wrapper.LuaNextIPairs(lua, key);
-                }
-            });
+            state.PushCFunctionPtr(&IPairsNeoWrapper);
             state.SetTable(metatableStackLoc);
         }
         
         state.SetMetaTable(handlePos);
+    }
+
+    
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static int NewIndexNeoWrapper(Lua lua) {
+        var wrapper = lua.UnboxWrapper(1) ?? throw new LuaException(lua, $"Tried to index null wrapper");
+        var value = lua.ToCSharp(3, makeLuaFuncRefs: true);
+        const int keyPos = 2;
+
+        switch (lua.Type(keyPos)) {
+            case LuaType.Number:
+                wrapper.LuaNewIndex(lua, lua.ToInteger(keyPos), value);
+                break;
+            case LuaType.String:
+                var str = lua.ToStringInto(keyPos, Interpolator.Shared, callMetamethod: false);
+                wrapper.LuaNewIndex(lua, str, value);
+                break;
+            default:
+                throw new NotImplementedException($"Can't newindex LuaWrapper with {lua.FastToString(keyPos)} [type: {lua.Type(keyPos)}].");
+        }
+        return 0;
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static int LenNeoWrapper(Lua lua) {
+        var wrapper = lua.UnboxWrapper(1);
+
+        return wrapper.LuaLen(lua);
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static int ToStringNeoWrapper(Lua lua) {
+        var wrapper = lua.UnboxWrapper(1);
+                
+        lua.PushString(wrapper.ToStringInvariant());
+        return 1;
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static unsafe int PairsNeoWrapper(Lua lua) {
+        var wrapper = lua.UnboxWrapper(1);
+                
+        lua.PushCFunctionPtr(&Next);
+        lua.PushWrapper(wrapper);
+        lua.PushNil();
+                
+        return 3;
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        static int Next(Lua lua) {
+            var wrapper = lua.UnboxWrapper(1);
+            var key = lua.ToCSharp(2, makeLuaFuncRefs: true);
+            return wrapper.LuaNext(lua, key);
+        }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static unsafe int IPairsNeoWrapper(Lua lua) {
+        var wrapper = lua.UnboxWrapper(1);
+                
+        lua.PushCFunctionPtr(&Next);
+        lua.PushWrapper(wrapper);
+        lua.PushInteger(0);
+        
+        return 3;
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        static int Next(Lua lua) {
+            var wrapper = lua.UnboxWrapper(1);
+            var key = (int)lua.ToInteger(2);
+            return wrapper.LuaNextIPairs(lua, key);
+        }
     }
 
     private static LuaTableRef GetWrapperCacheRef(Lua state)
@@ -1286,13 +1268,6 @@ public static partial class LuaExt {
 
     extension(Lua lua)
     {
-        public void PushAndPinFunction(LuaFunction func) {
-            var pin = GCHandle.Alloc(func);
-            LuaUsedHandles.Add(pin);
-
-            lua.PushCFunction(func);
-        }
-
         public void SetCurrentModName(ModMeta? mod) {
             var modName = mod?.Name ?? string.Empty;
             lua.PushString(modName);

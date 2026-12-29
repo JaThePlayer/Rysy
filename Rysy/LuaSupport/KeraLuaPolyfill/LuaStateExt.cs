@@ -106,12 +106,16 @@ public static class LuaStateExt {
             return LuaImports.lua_setmetatable(lua, objIndex) != 0;
         }
 
-        public void Register(string name, KeraLuaStyleLuaFunction f) {
-            lua.PushCFunction(f);
+        public unsafe void Register(ReadOnlySpan<byte> name, LuaCFunctionPtr f) {
+            lua.PushCFunctionPtr(f);
             lua.SetGlobal(name);
         }
         
         public void SetGlobal(string fieldName) {
+            LuaImports.lua_setglobal(lua, fieldName);
+        }
+
+        public void SetGlobal(ReadOnlySpan<byte> fieldName) {
             LuaImports.lua_setglobal(lua, fieldName);
         }
         
@@ -231,13 +235,8 @@ public static class LuaStateExt {
             LuaImports.lua_pushcfunction(lua, f);
         }
         
-        public void PushCFunction(KeraLuaStyleLuaFunction f) {
-            lua_pushcclosure(lua, f, 0);
-        }
-
-        private static void lua_pushcclosure(Lua L, KeraLuaStyleLuaFunction? fn, int n)
-        {
-            LuaImports.lua_pushcclosure(L, fn == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate(fn), n);
+        public unsafe void PushCFunctionPtr(LuaCFunctionPtr f) {
+            LuaImports.lua_pushcclosure(lua, (nint)f, 0);
         }
         #endregion
         
