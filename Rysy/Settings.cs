@@ -191,7 +191,10 @@ public sealed partial class Settings : IHasJsonCtx<Settings>, ISignalEmitter, IS
         set => Change(nameof(TriggerFontScale), ref field, value);
     } = 0.5f;
     
-    public SupplementaryTextRenderModes SupplementaryTextRendering { get; set; } = SupplementaryTextRenderModes.AlignAll;
+    public SupplementaryTextRenderModes SupplementaryTextRendering { 
+        get;
+        set => Change(nameof(SupplementaryTextRendering), ref field, value);
+    } = SupplementaryTextRenderModes.AlignAll;
     
     public Dictionary<string, string> Hotkeys { get; set; } = new();
 

@@ -115,9 +115,7 @@ public record struct PicoTextRectSprite : ISprite {
                 0f,
                 SupplementaryText).X;
 
-            if (supplementarySizeX > screenSize.X)
-                renderSupplementaryText = false;
-            else if (Settings.Instance?.SupplementaryTextRendering == Settings.SupplementaryTextRenderModes.AlignAll)
+            if (Settings.Instance?.SupplementaryTextRendering == Settings.SupplementaryTextRenderModes.AlignAll)
                 y = topLeft.Y + (screenSize.Y - totalHeight - lineHeight) / 2f;
             else {
                 // 2 * scale seems to be a good margin for centering the text if need be
@@ -129,8 +127,6 @@ public record struct PicoTextRectSprite : ISprite {
                 }
             }
         }
-        
-        drawList.PushClipRect(topLeft + cursorOffset, bottomRight + cursorOffset, true);
 
         foreach (var line in lines)
         {
@@ -232,8 +228,6 @@ public record struct PicoTextRectSprite : ISprite {
                 SupplementaryText
             );
         }
-
-        drawList.PopClipRect();
     }
 
     private static PooledList<string> WrapText(string text, float maxWidth, ImFontPtr font, float fontSize)
