@@ -32,7 +32,7 @@ internal sealed class RelinkCtx {
         Success = assemblyDefinition != null;
         AssemblyDefinition = assemblyDefinition!;
         OriginalAssemblyStream = originalAssemblyStream;
-        Logger = new Logger($"Relinker({mod.Name})");
+        Logger = new Logger($"Relinker({mod.Name}:{System.IO.Path.GetFileName(path)})");
     }
     
     [MustDisposeResource]
@@ -54,16 +54,31 @@ internal static class Relinker {
         
         var memStream = new MemoryStream();
 
-        var asmDef = mod.Filesystem.OpenFile(path, fsStream => {
+        var fileExists = mod.Filesystem.OpenFile(path, fsStream => {
             // Zip streams don't support seeking which is used by FromStream,
             // so we need to copy to a memory stream first.
             fsStream.CopyTo(memStream);
             memStream.Seek(0, SeekOrigin.Begin);
 
-            return AssemblyDefinition.FromStream(memStream);
+            return true;
         });
 
+        if (!fileExists) {
+            return new RelinkCtx(mod, path, null, null);
+        }
+
+        // System/Microsoft assemblies definitely don't need relinking
+        var filename = Path.GetFileNameWithoutExtension(path);
+        if (filename.StartsWith("Microsoft", StringComparison.Ordinal) || filename.StartsWith("System.", StringComparison.Ordinal)) {
+            return new RelinkCtx(mod, path, null, memStream) {
+                Success = true,
+                RelinkingNecessary = false,
+            };
+        }
+
+        var asmDef = AssemblyDefinition.FromStream(memStream);
         memStream.Seek(0, SeekOrigin.Begin);
+
         var ctx = new RelinkCtx(mod, path, asmDef, memStream);
 
         if (asmDef is not null) {

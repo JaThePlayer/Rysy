@@ -359,7 +359,7 @@ public static class ModRegistry {
 
         var ctx = mod.AssemblyLoadContext;
 
-        foreach (var dll in dlls) {
+        Parallel.ForEach(dlls, dll => {
             var modAsm = mod.LoadAssemblyFromDll(dll, out var relinkResults);
             if (modAsm is { } && relinkResults?.RysyVersion is not null) {
                 LoadModule(mod, modAsm, componentRegistry);
@@ -377,7 +377,7 @@ public static class ModRegistry {
                     componentRegistry.Add(watcher);
                 }
             }
-        }
+        });
     }
 
     private static List<EverestModuleMetadata> ReadEverestYaml(ModMeta mod, Func<string?>? guessedNameGetter) {
