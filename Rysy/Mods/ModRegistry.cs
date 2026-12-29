@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace Rysy.Mods;
 
 public static class ModRegistry {
-    private const string LogTag = "ModRegistry";
+    internal const string LogTag = "ModRegistry";
 
     public const string VanillaModName = "Celeste";
     
@@ -244,12 +244,17 @@ public static class ModRegistry {
         IsLoaded = false;
 
         foreach (var (_, mod) in ModsMutable) {
-            mod.Module?.Unload();
-            mod.Module?.ComponentRegistryScope.Dispose();
-            mod.Module = null;
-            mod.PluginAssembly = null;
-            mod.Filesystem.DisposeIfDisposable();
+            UnloadMod(mod);
         }
+    }
+
+    private static void UnloadMod(ModMeta mod) {
+        mod.Module?.Unload();
+        mod.Module?.ComponentRegistryScope.Dispose();
+        mod.Module = null;
+        mod.PluginAssembly = null;
+        mod.Filesystem.DisposeIfDisposable();
+        mod.AssemblyLoadContext = null!;
     }
 
     private static async Task<ModMeta?> CreateModAsync(string dir, IModFilesystem rootFilesystem, IComponentRegistry componentRegistry, bool zip, bool loadCSharp) {
@@ -355,25 +360,23 @@ public static class ModRegistry {
         var ctx = mod.AssemblyLoadContext;
 
         foreach (var dll in dlls) {
-            Logger.Write(LogTag, LogLevel.Info, $"Loading mod assembly for {mod.Name}: {dll}");
-            var watchedAsset = new WatchedAsset {
-                OnChanged = dllPath => {
-                    var relinkResults = Relinker.Relink(mod, dllPath);
+            var modAsm = mod.LoadAssemblyFromDll(dll, out var relinkResults);
+            if (modAsm is { } && relinkResults?.RysyVersion is not null) {
+                LoadModule(mod, modAsm, componentRegistry);
 
-                    if (relinkResults.Success) {
-                        using var modAsmStream = relinkResults.GetRelinkedStream();
-                        var modAsm = ctx.LoadFromStream(modAsmStream);
-                        LoadModule(mod, modAsm, componentRegistry);
-                    } else {
-                        Logger.Write(LogTag, LogLevel.Error, $"Failed relinking mod assembly for {mod.Name}: {dll}");
-                    }
+                if (registerFilewatch) {
+                    var watchedAsset = new WatchedAsset {
+                        OnChanged = dllPath => {
+                            Logger.Write(LogTag, LogLevel.Info, $"Hot reloading {mod.Name} because assembly {dllPath} changed.");
+                            UnloadMod(mod);
+                            LoadModRysySourceCodePlugins(mod, componentRegistry, registerFilewatch: false);
+                        }
+                    };
+                    
+                    var watcher = fs.RegisterFilewatch(dll, watchedAsset);
+                    componentRegistry.Add(watcher);
                 }
-            };
-            
-            var watcher = fs.RegisterFilewatch(dll, watchedAsset);
-            watchedAsset.OnChanged(dll);
-
-            componentRegistry.Add(watcher);
+            }
         }
     }
 

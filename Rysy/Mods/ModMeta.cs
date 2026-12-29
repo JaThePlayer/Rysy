@@ -1,6 +1,7 @@
 ﻿using Rysy.Helpers;
 using Rysy.LuaSupport;
 using Rysy.Signals;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Text.Json.Serialization;
@@ -50,7 +51,41 @@ public sealed class ModMeta : ISignalEmitter {
     /// </summary>
     public required IModFilesystem Filesystem { get; init; }
 
-    public AssemblyLoadContext AssemblyLoadContext => field ??= new(Name, isCollectible: true);
+    public AssemblyLoadContext AssemblyLoadContext {
+        get {
+            if (field is not null)
+                return field;
+
+            var ctx = new AssemblyLoadContext(Name, isCollectible: true);
+            field = ctx;
+
+            ctx.Resolving += (ctx, name) => {
+                return LoadAssemblyFromDll($"Rysy/bin/{name.Name}.dll", out _);
+            };
+
+            return field;
+        }
+        internal set {
+            field?.Unload();
+            field = value;
+        }
+    }
+
+    internal Assembly? LoadAssemblyFromDll(string dllPath, out RelinkCtx? relinkCtx) {
+        Logger.Write(ModRegistry.LogTag, LogLevel.Info, $"Checking mod assembly for {Name}: {dllPath}");
+        relinkCtx = Relinker.Relink(this, dllPath);
+
+        if (relinkCtx.Success) {
+            using var modAsmStream = relinkCtx.GetRelinkedStream();
+            var modAsm = AssemblyLoadContext.LoadFromStream(modAsmStream);
+
+            return modAsm;
+        } else {
+            Logger.Write(ModRegistry.LogTag, LogLevel.Error, $"Failed relinking mod assembly for {Name}: {dllPath}");
+        }
+
+        return null;
+    }
 
     public LayeredFilesystem GetAllDependenciesFilesystem(bool includeOptionalDeps = true) {
         var fs = new LayeredFilesystem();
