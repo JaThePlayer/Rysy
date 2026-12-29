@@ -1,18 +1,14 @@
 ﻿using Hexa.NET.ImGui;
-using Rysy.Extensions;
+using Rysy.Components;
 using Rysy.Gui.FieldTypes;
 using Rysy.Helpers;
 using Rysy.History;
-using System.Diagnostics.CodeAnalysis;
-using System.Text.RegularExpressions;
+using Rysy.Signals;
 
 namespace Rysy.Gui.Windows;
 
-public sealed partial class RoomEditWindow : Window {
-    private readonly Action _historyHook;
-    private readonly FormWindow _generalTab;
+public sealed partial class RoomEditWindow : FormWindow, ISignalListener<HistoryChanged> {
     private readonly Room _room;
-    private readonly RoomAttributes _attrs;
     private bool _newRoom;
 
     private ValidationResult IntersectingRoomPosValidator(FormContext ctx, object? val) {
@@ -98,7 +94,9 @@ public sealed partial class RoomEditWindow : Window {
         return ValidationResult.Ok;
     }
     
-    public RoomEditWindow(EditorState editorState, Room room, bool newRoom) : base($"Room Edit - {room.Name}") {
+    private static string GetTitle(Room room) => "rysy.windows.roomEditWindow.title".TranslateFormatted(room.Name);
+
+    public RoomEditWindow(EditorState editorState, Room room, bool newRoom) : base(GetTitle(room)) {
         var attrs = room.Attributes.Copy();
 
         if (newRoom) {
@@ -107,14 +105,12 @@ public sealed partial class RoomEditWindow : Window {
         }
         
         _room = room;
-        _attrs = attrs;
         _newRoom = newRoom;
 
-        _generalTab = new FormWindow(GeneralTabFields(attrs), "");
-        _generalTab.Target = _room;
-        Size = _generalTab.Size;
+        Target = _room;
+        Init(GeneralTabFields(attrs));
         
-        _generalTab.OnChanged += edited => {
+        OnChanged += edited => {
             room.Attributes.Data.SetOverlay(null);
             _newRoom = false;
             
@@ -128,18 +124,9 @@ public sealed partial class RoomEditWindow : Window {
             }
         };
 
-        _generalTab.OnLiveUpdate += edited => {
+        OnLiveUpdate += edited => {
             room.Attributes.Data.SetOverlay(edited);
         };
-
-        var history = editorState.History!;
-        _historyHook = ReevaluateEditedValues;
-        history.OnApply += _historyHook;
-        history.OnUndo += _historyHook;
-        SetRemoveAction((w) => {
-            history.OnApply -= _historyHook;
-            history.OnUndo -= _historyHook;
-        });
     }
 
     protected internal override void Removed() {
@@ -148,38 +135,17 @@ public sealed partial class RoomEditWindow : Window {
     }
 
     private void ReevaluateEditedValues() {
-        _generalTab.EditedValues.Clear();
+        EditedValues.Clear();
 
-        foreach (var prop in _generalTab.FieldList) {
-            if (prop.Name.StartsWith("__", StringComparison.Ordinal))
-                continue;
-            
-            var name = prop.Name;
-            var current = _room.Attributes.Data.TryGetValue(prop.Name, out var curr) ? curr : null;
-            var propValue = prop.ValueOrDefault();
-            
-            var equal = (current, propValue) switch {
-                (int c, float val) => val == c,
-                (float c, int val) => val == c,
-                _ => current.ToStringInvariant() == propValue.ToStringInvariant(),
-            };
+        if (!_newRoom && !_room.Map.Rooms.Contains(_room))
+            RemoveSelf();
 
-            if (!equal) {
-                _generalTab.EditedValues[name] = propValue;
-            }
-        }
+        ReevaluateChanged(_room.Attributes.Data);
+        Name = GetTitle(_room);
     }
 
-    protected override void Render() {
-        base.Render();
-        
-        _generalTab.RenderBody();
-    }
-
-    public override void RenderBottomBar() {
-        base.RenderBottomBar();
-        
-        _generalTab.RenderBottomBar();
+    public void OnSignal(HistoryChanged signal) {
+        ReevaluateEditedValues();
     }
 }
 

@@ -691,3 +691,6 @@ rysy.windows.updatechecker.skipThisVersion=Skip This Version
 rysy.windows.updatechecker.skipThisVersion.tooltip=Will not show this popup again until another version is released.
 rysy.windows.updatechecker.fail=Failed to update
 rysy.windows.updatechecker.fail.message=There was an exception while attempting to download the update.
+
+rysy.windows.entityEditWindow.title=Edit - {0}
+rysy.windows.roomEditWindow.title=Room Edit - {0}

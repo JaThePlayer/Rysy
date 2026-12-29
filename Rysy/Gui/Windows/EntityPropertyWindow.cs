@@ -134,7 +134,7 @@ public class EntityPropertyWindow : FormWindow, ISignalListener<HistoryChanged> 
 
     private static string CreateWindowTitle(Entity main, List<Entity> all)
     {
-        return $"Edit: {main.EntityData.Sid}:{string.Join(',', all.Select(e => e.Id))}";
+        return "rysy.windows.entityEditWindow.title".TranslateFormatted($"{main.EntityData.Sid}:{string.Join(',', all.Select(e => e.Id))}");
     }
 
     public override void RenderBottomBar() {
