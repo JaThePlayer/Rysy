@@ -42,7 +42,7 @@ public sealed class EditorScene : Scene, ISignalListener<MapSwapped>, ISignalLis
         if (map is { })
             Persistence.Instance.PushRecentMap(map);
 
-        Emit(new RunAtEndOfThisFrame(GcHelper.VeryAggressiveGc));
+        Emit(new RunAtEndOfThisFrame(() => GcHelper.VeryAggressiveGc(luaGc: true)));
     }
 
     private void OnThemeChanged(Theme theme) {

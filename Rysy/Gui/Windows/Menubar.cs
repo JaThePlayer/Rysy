@@ -630,7 +630,7 @@ public class Menubar : SceneComponent {
         }
 
         if (ImGui.MenuItem("GC").WithTooltip("Causes a very aggressive GC call")) {
-            GcHelper.VeryAggressiveGc();
+            GcHelper.VeryAggressiveGc(luaGc: true);
         }
 
         /*

@@ -16,6 +16,9 @@ globalComponents.Add(new HttpClient());
 if (RysyState.CmdArguments.HelpDisplayed)
     return;
 
+if (RysyState.CmdArguments.GcStress)
+    globalComponents.Add(new GcStressSimulator(loggerFactory.CreateLogger<GcStressSimulator>()));
+
 Environment.CurrentDirectory = Path.GetDirectoryName(typeof(RysyEngine).Assembly.Location) ?? Environment.CurrentDirectory;
 
 if (RysyState.CmdArguments.Headless) {

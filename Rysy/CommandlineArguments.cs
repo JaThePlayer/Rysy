@@ -16,6 +16,8 @@ public sealed class CommandlineArguments {
     public string? HeadlessScriptFile { get; set; }
     
     public bool HelpDisplayed { get; private set; }
+
+    public bool GcStress { get; private set; }
     
     public CommandlineArguments(string[] args, IRysyLogger<CommandlineArguments> logger) {
         _logger = logger;
@@ -76,6 +78,9 @@ public sealed class CommandlineArguments {
                     } else {
                         _logger.Error($"Missing script path for argument: {option}");
                     }
+                    break;
+                case "--gc-stress":
+                    GcStress = true;
                     break;
                 default:
                     // If the last arg is a bin filename, treat it as the map to open
