@@ -1,16 +1,18 @@
-﻿using KeraLua;
-using Rysy.Graphics;
+﻿using Rysy.Graphics;
 using Rysy.Gui.FieldTypes;
 using Rysy.Helpers;
 using Rysy.LuaSupport;
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.InteropServices;
+using System.Reflection;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace Rysy.Stylegrounds;
 
 public abstract class Style : IPackable, IName, IBindTarget, ILuaWrapper, IUntypedData {
+    internal static OverrideChecker OverrideCheckerGetPreviewSprites { get; }
+        = OverrideChecker.GetFor([typeof(Style)], nameof(GetPreviewSprites), MemberTypes.Method);
+
     public static FieldList GetDefaultFields() => new FieldList(new {
         only = Fields.String("*").AllowNull().ConvertEmptyToNull(),
         exclude = Fields.String(null!).AllowNull().ConvertEmptyToNull(),

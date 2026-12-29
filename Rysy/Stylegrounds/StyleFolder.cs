@@ -1,4 +1,5 @@
-﻿using Rysy.Helpers;
+﻿using Rysy.Graphics;
+using Rysy.Helpers;
 
 namespace Rysy.Stylegrounds;
 
@@ -39,5 +40,9 @@ public abstract class StyleFolder : Style {
         foreach (var child in Styles) {
             child.OnChanged(ctx);
         }
+    }
+
+    public override IEnumerable<ISprite> GetPreviewSprites() {
+        return Styles.Where(s => OverrideCheckerGetPreviewSprites.IsMemberOverridenIn(s.GetType())).SelectMany(s => s.GetPreviewSprites());
     }
 }
