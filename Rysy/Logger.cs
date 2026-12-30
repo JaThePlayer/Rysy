@@ -41,7 +41,7 @@ public sealed class Logger(string tag) : IRysyLogger {
     }
 
     private static string PrependLocation(string txt, string callerMethod, string callerFile, int lineNumber)
-        => $"[{FancyTextHelper.Gray}{callerFile.TrimStart(CompilePath).Unbackslash()}:{callerMethod}:{lineNumber}{FancyTextHelper.ResetColor}] {txt}";
+        => $"[{FancyTextHelper.Gray}{callerFile.TrimStart(CompilePath).Unbackslash()}:{lineNumber} ({callerMethod}){FancyTextHelper.ResetColor}] {txt}";
 
     internal static bool ValidLogLevel(LogLevel level) => Init() && level >= MinimumLevel;
 
