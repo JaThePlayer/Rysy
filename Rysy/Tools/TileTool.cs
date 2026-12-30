@@ -53,16 +53,19 @@ public class TileTool : Tool, ISignalListener<MapSwapped> {
     }
 
     public override Cache<IReadOnlyList<object>> GetMaterials(IEditorLayer layer) {
-        var autotiler = GetAutotiler(layer);
-        if (autotiler is not { })
-            return Cache<IReadOnlyList<object>>.CreateUnchanging([]);
+        return EditorState.MapCache.Chain(m => {
+            var autotiler = (layer as TileEditorLayer)?.GetAutotiler(m);
 
-        return autotiler.Tilesets.CreateCache(IReadOnlyList<object> (d) => d
-            .Where(x => !x.Value.IsTemplate)
-            .Select(x => x.Key)
-            .Append('0')
-            .Select(k => (object) k)
-            .ToList());
+            if (autotiler is not { })
+                return Cache<IReadOnlyList<object>>.CreateUnchanging([]);
+
+            return autotiler.Tilesets.CreateCache(IReadOnlyList<object> (d) => d
+                .Where(x => !x.Value.IsTemplate)
+                .Select(x => x.Key)
+                .Append('0')
+                .Select(k => (object) k)
+                .ToList());
+        }).Chain(c => c.Value);
     }
 
     public override string SerializeMaterial(IEditorLayer layer, object? material) {

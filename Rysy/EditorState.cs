@@ -1,4 +1,5 @@
 ﻿using Rysy.Graphics;
+using Rysy.Helpers;
 using Rysy.History;
 using Rysy.Signals;
 
@@ -9,7 +10,7 @@ namespace Rysy;
 /// </summary>
 public class EditorState : ISignalEmitter {
     public EditorState() {
-        
+        MapCache = new Cache<Map?>(new(), () => Map);
     }
     
     /// <summary>
@@ -55,12 +56,18 @@ public class EditorState : ISignalEmitter {
             old?.Dispose();
             field = value;
 
+            MapCache.Token.InvalidateThenReset();
             CurrentRoom = null;
             field?.GroupsChanged();
             this.Emit(new MapSwapped(this, old, value));
             OnMapChanged?.Invoke();
         }
     } = null;
+
+    /// <summary>
+    /// A cache that corresponds to <see cref="Map"/>, meant to be used to call <see cref="Cache{T}.Chain"/> to make a cache that reacts to the current map changing.
+    /// </summary>
+    public Cache<Map?> MapCache { get; }
 
     /// <summary>
     /// Called whenever <see cref="Map"/> gets changed.
