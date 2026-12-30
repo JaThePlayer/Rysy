@@ -80,14 +80,17 @@ public static partial class Fields {
         bool addWildcardOption = false)
         => TileDropdown(def, layer.TileLayer is TileLayer.Bg, addDontCopyOption, addWildcardOption);
     
-    public static DropdownField<string> TileDropdown(char def, bool bg, bool addDontCopyOption = false, bool addWildcardOption = false) => new DropdownField<string>() {
+    public static DropdownField<string> TileDropdown(char def, bool bg, bool addDontCopyOption = false, bool addWildcardOption = false)
+        => TileDropdown(def, ctx => bg, addDontCopyOption, addWildcardOption);
+
+    public static DropdownField<string> TileDropdown(char def, Func<FormContext, bool> bg, bool addDontCopyOption = false, bool addWildcardOption = false) => new DropdownField<string>() {
         Default = def.ToString(),
     }.SetValues(ctx => {
         if (ctx.EditorState?.Map is not { } map) {
             return new Dictionary<string, Searchable>();
         }
 
-        var autotiler = bg ? map.BgAutotiler : map.FgAutotiler;
+        var autotiler = bg(ctx) ? map.BgAutotiler : map.FgAutotiler;
 
         var dict = autotiler.Tilesets
             .ToDictionary(t => t.Key.ToString(), 
@@ -102,26 +105,14 @@ public static partial class Fields {
         }
         
         return dict;
-    }).AddSpritePreview((key, display) => {
+    }).AddSpritePreview((key, display, ctx) => {
         if (key is not [var id] || EditorState.Current?.Map is not { } map) {
             return null;
         }
 
-        var autotiler = bg ? map.BgAutotiler : map.FgAutotiler;
-
-        return autotiler.Tilesets.TryGetValue(id, out var tileset) ? tileset.GetPreview(8 * 3) : null;
-    });
-    
-    public static DropdownField<char> TileDropdown(char def, Func<FormContext, bool> bg) => new DropdownField<char>() {
-        Default = def,
-    }.SetValues(ctx => {
-        if (ctx.EditorState?.Map is not { } map) {
-            return new Dictionary<char, Searchable>();
-        }
-
         var autotiler = bg(ctx) ? map.BgAutotiler : map.FgAutotiler;
 
-        return autotiler.Tilesets.ToDictionary(t => t.Key, t => new Searchable(autotiler.GetTilesetDisplayName(t.Key)));
+        return autotiler.Tilesets.TryGetValue(id, out var tileset) ? tileset.GetPreview(8 * 3) : null;
     });
 
     /// <summary>

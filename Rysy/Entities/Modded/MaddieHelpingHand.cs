@@ -9,7 +9,7 @@ namespace Rysy.Entities.Modded;
 [CustomEntity("MaxHelpingHand/RainbowSpinnerColorController", associatedMods: [ "MaxHelpingHand" ])]
 [CustomEntity("MaxHelpingHand/FlagRainbowSpinnerColorAreaController", associatedMods: [ "MaxHelpingHand" ])]
 [CustomEntity("MaxHelpingHand/RainbowSpinnerColorAreaController", associatedMods: [ "MaxHelpingHand" ])]
-internal sealed class RainbowSpinnerColorController : LonnEntity, IRainbowSpinnerController, IPlaceable {
+internal sealed class RainbowSpinnerColorController : LonnEntity, IRainbowSpinnerController {
     [Bind("colors")]
     private ReadOnlyArray<Color> _colors;
     
@@ -75,17 +75,4 @@ internal sealed class RainbowSpinnerColorController : LonnEntity, IRainbowSpinne
         
         return Color.Lerp(colors.GetAtOr(colorIndex, Color.White), colors.GetAtOr(colorIndex + 1, Color.White), progressInIndex);
     }
-
-    
-    // Define fields for the [Bind] attribute, but the lonn plugins are still used for actual placements
-    public static FieldList GetFields() => new(new {
-        colors = Fields.List("89E5AE,88E0E0,87A9DD,9887DB,D088E2",Fields.Rgb(Color.White)),
-        gradientSize = 280.0f,
-        gradientSpeed = 50.0f,
-        centerX = 0.0f,
-        centerY = 0.0f,
-        loopColors = false,
-    });
-
-    public static PlacementList GetPlacements() => [];
 }

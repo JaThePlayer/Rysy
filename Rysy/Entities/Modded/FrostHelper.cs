@@ -186,7 +186,7 @@ internal sealed class CustomSpinner : LonnEntity {
 }
 
 [CustomEntity("FrostHelper/RainbowTilesetController", associatedMods: [ "FrostHelper" ])]
-internal sealed class RainbowTilesetController : LonnEntity, IPlaceable {
+internal sealed class RainbowTilesetController : LonnEntity {
     [Bind("tilesets")]
     public ReadOnlyArray<char> Tilesets;
 
@@ -194,17 +194,10 @@ internal sealed class RainbowTilesetController : LonnEntity, IPlaceable {
     public bool Bg;
 
     public TileLayer TileLayer => Bg ? TileLayer.Bg : TileLayer.Fg;
-    
-    public static FieldList GetFields() => new(new {
-        tilesets = Fields.List("3", Fields.TileDropdown('3', ctx => ctx.Bool("bg"))),
-        bg = false,
-    });
-
-    public static PlacementList GetPlacements() => [];
 }
 
 [CustomEntity("FrostHelper/ArbitraryShapeCloud", [ "FrostHelper" ])]
-internal sealed class ArbitraryShapeCloud : Entity
+internal sealed class ArbitraryShapeCloud : LonnEntity
 {
     public override int Depth => Int("depth");
     

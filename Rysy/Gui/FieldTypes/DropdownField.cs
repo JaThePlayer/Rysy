@@ -135,9 +135,9 @@ public record class DropdownField<T> : Field, IFieldConvertible<T>, IFieldConver
     /// Adds a sprite previews to menu entries.
     /// <param name="render">Getter for the sprite to render. (T key, string displayName) -> ISprite</param>
     /// </summary>
-    public DropdownField<T> AddSpritePreview(Func<T, Searchable, ISprite?> render) {
+    public DropdownField<T> AddSpritePreview(Func<T, Searchable, FormContext, ISprite?> render) {
         MenuItemRenderer = (key, searchable, selected) => {
-            var sprite = render(key, searchable);
+            var sprite = render(key, searchable, Context);
             
             var clicked = sprite is not null 
                 ? ImGuiManager.SpriteSelectable(sprite, searchable, selected)
@@ -197,6 +197,10 @@ public record class DropdownField<T> : Field, IFieldConvertible<T>, IFieldConver
         
         if (typeof(T1) == typeof(int) && value is float f) {
             return (T1)(object)(int)f;
+        }
+
+        if (typeof(T1) == typeof(char) && value is string s) {
+            return (T1)(object)(s is [var first, ..] ? first : '\0');
         }
         
         if (!typeof(T1).IsEnum) {
