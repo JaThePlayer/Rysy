@@ -481,7 +481,8 @@ public sealed class EditorScene : Scene, ISignalListener<MapSwapped>, ISignalLis
             new CSharpRepl(CSharpRepl.DefaultBootCode, Components.GetLogger<CSharpRepl>())), "rysy.windows.csharprepl", Settings.Instance, false));
         ToolHandler.AddWindows(Settings.Instance);
 
-        OnMapChanged(null, EditorState.Map);
+        // Make sure the MapSwapped signal gets emitted, EditorState didn't get to do so because the map was set before it got added to a component registry.
+        Emit(new MapSwapped(EditorState, null, EditorState.Map));
         base.OnBegin();
     }
 
