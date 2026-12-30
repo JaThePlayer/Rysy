@@ -89,23 +89,19 @@ sealed record LinearGradientField : ListField, IFieldConvertible<LinearGradient>
 
 sealed record GradientEntryField : ComplexTypeField<LinearGradient.Entry> {
     public GradientEntryField(string def) {
-        Default = Parse(def);
+        Default = TryParse(def, out var maybeDefault) ? maybeDefault : GetDefaultOnUnparsableData(def);
     }
 
     public override bool TryParse(string data, out LinearGradient.Entry value) {
         return LinearGradient.Entry.TryParse(data, null, out value);
     }
 
-    public override LinearGradient.Entry Parse(string data) {
-        if (!LinearGradient.Entry.TryParse(data, null, out var entry)) {
-            entry = new() {
-                Percent = 100,
-                ColorFrom = Color.Red * 0.3f,
-                ColorTo = Color.Red * 0.3f,
-            };
-        }
-
-        return entry;
+    public override LinearGradient.Entry GetDefaultOnUnparsableData(string unparsableData) {
+        return new() {
+            Percent = 100,
+            ColorFrom = Color.Red * 0.3f,
+            ColorTo = Color.Red * 0.3f,
+        };
     }
 
     public override string ConvertToString(LinearGradient.Entry data) {

@@ -7,8 +7,7 @@ internal sealed record FadeRegionField : ComplexTypeField<Fade.Region> {
         return Fade.Region.TryParse(data, null, out value);
     }
 
-    public override Fade.Region Parse(string data)
-        => Fade.Region.TryParse(data, null, out var parsed) ? parsed : default;
+    public override Fade.Region GetDefaultOnUnparsableData(string unparsableData) => default;
 
     public override string ConvertToString(Fade.Region data)
         => data.ToString();

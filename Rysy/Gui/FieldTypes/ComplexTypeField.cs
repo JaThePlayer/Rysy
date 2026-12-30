@@ -9,7 +9,42 @@ namespace Rysy.Gui.FieldTypes;
 /// <typeparam name="T"></typeparam>
 public abstract record ComplexTypeField<T> : Field, IFieldConvertible<T> {
     public T Default;
+
+    /// <summary>
+    /// Allows performing additional validation of the previously parsed data and provide the user with more detailed information on why the value is invalid.
+    /// Only called whenever <see cref="TryParse"/> returns true.
+    /// </summary>
+    /// <param name="value">The previously parsed value to validate.</param>
+    public virtual ValidationResult IsValid(T value) {
+        return ValidationResult.Ok;
+    }
+
+    /// <summary>
+    /// Tries to convert the string to T, should never throw exceptions.
+    /// </summary>
+    /// <param name="data">Data stored in the .bin file.</param>
+    /// <param name="value">The parsed value, or null if it cannot be parsed.</param>
+    /// <returns>Whether the value was parsed correctly.</returns>
+    public abstract bool TryParse(string data, [NotNullWhen(true)] out T? value);
     
+    /// <summary>
+    /// Used as a placeholder value whenever data stored in the .bin file cannot be parsed by <see cref="TryParse"/>.
+    /// </summary>
+    /// <param name="unparsableData">The data which could not get parsed.</param>
+    /// <returns>The placeholder value.</returns>
+    public abstract T GetDefaultOnUnparsableData(string unparsableData);
+
+    /// <summary>
+    /// Converts the parsed data back into a string to be stored in the .bin file.
+    /// </summary>
+    public abstract string ConvertToString(T data);
+
+    /// <summary>
+    /// Renders the detailed window, which allows the user to edit the data.
+    /// Returns whether the user made any changes.
+    /// </summary>
+    public abstract bool RenderDetailedWindow(ref T data);
+
     public override ValidationResult IsValid(object? value) {
         var baseResult = base.IsValid(value);
         if (!baseResult.IsOk)
@@ -21,22 +56,6 @@ public abstract record ComplexTypeField<T> : Field, IFieldConvertible<T> {
         return IsValid(parsed);
     }
 
-    public virtual ValidationResult IsValid(T value) {
-        return ValidationResult.Ok;
-    }
-
-    public abstract bool TryParse(string data, [NotNullWhen(true)] out T? value);
-    
-    public abstract T Parse(string data);
-
-    public abstract string ConvertToString(T data);
-
-    /// <summary>
-    /// Renders the detailed window, which allows the user to edit the data.
-    /// Returns whether the user made any changes.
-    /// </summary>
-    public abstract bool RenderDetailedWindow(ref T data);
-
     public override object GetDefault() => Default!;
 
     public override void SetDefault(object newDefault)
@@ -45,7 +64,7 @@ public abstract record ComplexTypeField<T> : Field, IFieldConvertible<T> {
     protected override object? DoRenderGui(string fieldName, object value) {
         var str = value.ToString() ?? "";
 
-        var data = Parse(str);
+        var data = TryParse(str, out var maybeData) ? maybeData : GetDefaultOnUnparsableData(str);
 
         var widgetHelper = new InputWidgetHelper(1, Tooltip);
 
@@ -73,7 +92,8 @@ public abstract record ComplexTypeField<T> : Field, IFieldConvertible<T> {
 
     public override Field CreateClone() => this with { };
     
-    public T ConvertMapDataValue(object value) => Parse(value?.ToString() ?? "");
+    public T ConvertMapDataValue(object value)
+        => TryParse(value.ToStringInvariant(), out var maybeData) ? maybeData : GetDefaultOnUnparsableData(value.ToStringInvariant());
 }
 
 /// <summary>
@@ -93,13 +113,11 @@ internal sealed record ComplexField : ComplexTypeField<string[]> {
     }
 
     public override bool TryParse(string data, out string[] value) {
-        value = Parse(data);
+        value = data.Split(Separator);
         return true;
     }
 
-    public override string[] Parse(string data) {
-        return data.Split(Separator);
-    }
+    public override string[] GetDefaultOnUnparsableData(string unparsableData) => [];
 
     public override string ConvertToString(string[] data) {
         return string.Join(Separator, data);

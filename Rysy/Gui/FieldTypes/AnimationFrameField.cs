@@ -10,11 +10,7 @@ public sealed record AnimationFrameField : ComplexTypeField<AnimationFrameEntry>
         return AnimationFrameEntry.TryParse(data, out value);
     }
 
-    public override AnimationFrameEntry Parse(string data) {
-        if (AnimationFrameEntry.TryParse(data, out var parsed))
-            return parsed;
-        return default;
-    }
+    public override AnimationFrameEntry GetDefaultOnUnparsableData(string unparsableData) => default;
 
     public override string ConvertToString(AnimationFrameEntry data) => data.ToString();
 

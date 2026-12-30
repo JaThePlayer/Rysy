@@ -9,9 +9,7 @@ public record BirdTutorialInputField : ComplexTypeField<BirdTutorialInput> {
         return BirdTutorialInput.TryParse(data, out value);
     }
 
-    public override BirdTutorialInput Parse(string data) {
-        return BirdTutorialInput.TryParse(data, out var input) ? input : BirdTutorialInput.Default;
-    }
+    public override BirdTutorialInput GetDefaultOnUnparsableData(string unparsableData) => BirdTutorialInput.Default;
 
     public override string ConvertToString(BirdTutorialInput data) => data.ToString();
 

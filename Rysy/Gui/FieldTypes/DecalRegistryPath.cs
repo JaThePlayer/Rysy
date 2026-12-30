@@ -26,13 +26,12 @@ public record DecalRegistryPathField(bool SupportDirectoryType, string TooltipPr
     }
 
     public override bool TryParse(string data, out DecalRegistryPath value) {
-        value = Parse(data);
+        value = new(data);
         return true;
     }
 
-    public override DecalRegistryPath Parse(string data) {
-        return new(data);
-    }
+    
+    public override DecalRegistryPath GetDefaultOnUnparsableData(string unparsableData) => new("");
 
     public override string ConvertToString(DecalRegistryPath data) {
         return data.SavedName;
