@@ -46,6 +46,8 @@ if (RysyState.CmdArguments.Headless) {
     return;
 }
 
+SDLMemoryTracker.Load();
+
 using var engine = new RysyEngine(globalComponents);
 globalComponents.Add(engine);
 engine.Run();

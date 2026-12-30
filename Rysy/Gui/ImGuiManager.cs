@@ -1371,6 +1371,7 @@ public static class ImGuiManager {
                 });
             }
 
+            ImGuiMemoryTracker.Load();
             var ctx = ImGui.CreateContext();
             ctx.IO.IniFilename = (byte*)Marshal.StringToCoTaskMemUTF8(imguiIniLocation);
             ImGui.SetCurrentContext(ctx);

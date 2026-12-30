@@ -27,15 +27,16 @@ public class DebugInfoWindow : Window {
         if (ImGui.CollapsingHeader("Memory"u8)) {
             ImGuiManager.TextUnformatted($"Working set: {Process.GetCurrentProcess().WorkingSet64.ToFilesize()}");
             var memoryInfo = GC.GetGCMemoryInfo();
-            ImGuiManager.TextUnformatted($"Heap Size: {memoryInfo.HeapSizeBytes.ToFilesize()}");
             ImGuiManager.TextUnformatted($"GC Time: {memoryInfo.PauseTimePercentage}%");
+            ImGuiManager.TextUnformatted($".NET Heap Size: {memoryInfo.HeapSizeBytes.ToFilesize()}");
+            ImGuiManager.TextUnformatted($"ImGui Heap Size: {ImGuiMemoryTracker.HeapSizeBytes.ToFilesize()}");
+            if (SDLMemoryTracker.Loaded)
+                ImGuiManager.TextUnformatted($"SDL Heap Size: {SDLMemoryTracker.HeapSizeBytes.ToFilesize()}");
+            ImGuiManager.TextUnformatted($"Lua Heap Size: {LuaCtx.LuaHeapSize.ToFilesize()}");
             
             ImGui.SeparatorText("InternHelper"u8);
             RenderInternHelperInfo<int>();
             RenderInternHelperInfo<float>();
-            
-            ImGui.SeparatorText("Lua"u8);
-            ImGuiManager.TextUnformatted($"Lua Heap Size: {LuaCtx.LuaHeapSize.ToFilesize()}");
 
             ImGui.SeparatorText("Languages"u8);
             foreach (var (name, lang) in LangRegistry.Languages)
