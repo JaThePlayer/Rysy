@@ -694,3 +694,9 @@ rysy.windows.updatechecker.fail.message=There was an exception while attempting 
 
 rysy.windows.entityEditWindow.title=Edit - {0}
 rysy.windows.roomEditWindow.title=Room Edit - {0}
+
+rysy.tabs.createNew.fromDialog=Open File
+rysy.tabs.createNew.fromDialog.tooltip=Open a map from the provided file in a new tab.
+rysy.tabs.createNew.tooltip=Create a new tab.
+rysy.tabs.remove=Close
+rysy.tabs.remove.tooltip=Close this tab and the map opened in it.

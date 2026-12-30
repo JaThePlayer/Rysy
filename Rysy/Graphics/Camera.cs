@@ -233,4 +233,11 @@ public class Camera : ISignalListener<ViewportChanged> {
             RecalculateMatrix();
         }
     }
+
+    public Camera Clone() {
+        return new Camera(Viewport) {
+            Scale = Scale,
+            _pos = Pos,
+        };
+    }
 }

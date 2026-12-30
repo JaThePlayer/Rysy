@@ -46,6 +46,17 @@ public sealed partial class Map : IPackable, ILuaWrapper, IDisposable, ISignalEm
         }
     }
 
+    public string GetDisplayName() {
+        if (Filepath is {} filepath)
+            return Path.GetFileNameWithoutExtension(filepath);
+
+        if (!Package.IsNullOrWhitespace()) {
+            return Package;
+        }
+
+        return "";
+    }
+
     public bool TryGetSid([NotNullWhen(true)] out string? sid, out CelesteLevelSide side) {
         if (Mod is not { } mod || Filepath is not { } filepath) {
             sid = null;

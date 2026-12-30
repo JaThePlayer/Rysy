@@ -30,5 +30,7 @@ internal sealed class RysyModModule : ModModule {
         TilesetTemplates.RegisterDefaultTemplates(ModRegistry.Filesystem, ComponentRegistry);
         
         ComponentRegistry.Add(new UpdateChecker(new Logger("UpdateChecker"), "https://github.com/JaThePlayer/Rysy"));
+
+        ComponentRegistry.Add(new MapTabs());
     }
 }
