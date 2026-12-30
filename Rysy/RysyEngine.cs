@@ -176,7 +176,7 @@ public sealed class RysyEngine : Game, ISignalListener<SettingsChanged<int>>, IS
             if (knownProfiles is [var onlyKnownProfile]) {
                 Settings.Instance.Profile = onlyKnownProfile;
             } else {
-                var picker = new PickCelesteInstallScene(Scene, knownProfiles, canCancel: false);
+                var picker = new PickCelesteInstallScene(Scene, knownProfiles, canCancel: false, allowPickingExistingProfilesDirectly: true);
                 Scene = picker;
                 await picker.AwaitInstallPickedAsync();
             }
@@ -203,7 +203,7 @@ public sealed class RysyEngine : Game, ISignalListener<SettingsChanged<int>>, IS
         }
 
         if (Profile.Instance.CelesteDirectory is null or "") {
-            var picker = new PickCelesteInstallScene(Scene, knownProfiles, canCancel: false);
+            var picker = new PickCelesteInstallScene(Scene, knownProfiles, canCancel: false, allowPickingExistingProfilesDirectly: true);
             Scene = picker;
             await picker.AwaitInstallPickedAsync();
         }

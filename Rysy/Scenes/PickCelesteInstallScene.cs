@@ -11,11 +11,13 @@ internal sealed class PickCelesteInstallScene : Scene {
     private readonly Scene _nextScene;
     private readonly IReadOnlyList<string> _knownProfiles;
     private readonly bool _canCancel;
+    private readonly bool _allowPickingExistingProfilesDirectly;
 
-    public PickCelesteInstallScene(Scene nextScene, IReadOnlyList<string>? knownProfiles, bool canCancel) {
+    public PickCelesteInstallScene(Scene nextScene, IReadOnlyList<string>? knownProfiles, bool canCancel, bool allowPickingExistingProfilesDirectly) {
         _nextScene = nextScene;
         _knownProfiles = knownProfiles ?? RysyPlatform.Current.GetAllExistingProfileNames();
         _canCancel = canCancel;
+        _allowPickingExistingProfilesDirectly = allowPickingExistingProfilesDirectly;
     }
 
     public override void OnBegin() {
@@ -150,6 +152,14 @@ internal sealed class PickCelesteInstallScene : Scene {
         }
 
         private void OnClick(FoundProfile obj) {
+            if (_scene._allowPickingExistingProfilesDirectly && obj.Source is ExistingProfileInstallLocator) {
+                Settings.Instance.Profile = obj.Name;
+                Profile.Load();
+                Settings.Instance.Save();
+                RysyEngine.Scene = _scene._nextScene;
+                return;
+            }
+
             _newProfileCelesteDir = obj.CelesteDirectory;
             _newProfileName = obj.Name;
             _scene.AddWindow(new ScriptedWindow("rysy.windows.installPicker.manual.pickName".Translate(), 

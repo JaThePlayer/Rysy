@@ -408,7 +408,7 @@ public sealed class SettingsWindow : Window {
                     }
 
                     if (ImGuiManager.TranslatedButton("rysy.new")) {
-                        var picker = new PickCelesteInstallScene(Scene, null, canCancel: true);
+                        var picker = new PickCelesteInstallScene(Scene, null, canCancel: true, allowPickingExistingProfilesDirectly: false);
                         RysyEngine.Scene = picker;
                     }
                     ImGui.EndCombo();
