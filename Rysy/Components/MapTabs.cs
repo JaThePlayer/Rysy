@@ -70,6 +70,8 @@ internal sealed class MapTabs : IMenubarIndicator, ISignalListener<MapSwapped> {
 
         foreach (var tab in _tabs)
         {
+            using var __ = ScopedImGui.Id(i);
+
             if (currentState.Map == tab.Map)
                 _currentTabIdx = i;
             
