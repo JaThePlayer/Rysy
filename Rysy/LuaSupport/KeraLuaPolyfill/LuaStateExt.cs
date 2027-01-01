@@ -143,10 +143,6 @@ public static class LuaStateExt {
         }
         #endregion
 
-        public void Call(int args, int results) {
-            LuaImports.lua_call(lua, args, results);
-        }
-
         public LuaStatus PCall(int args, int results, int errorFunctionIndex) {
             return (LuaStatus)LuaImports.lua_pcall(lua, args, results, errorFunctionIndex);
         }

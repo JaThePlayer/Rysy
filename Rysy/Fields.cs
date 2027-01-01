@@ -375,7 +375,7 @@ public static partial class Fields {
                 func.PushToStack();
                 lua.Push(x);
                 lua.PushString(x.ToStringInvariant()); // raw
-                lua.Call(2, 1);
+                lua.PCallThrowIfError(2, 1);
                 var isValid = lua.ToBoolean(lua.GetTop());
                 lua.Pop(1);
                 return isValid ? ValidationResult.Ok : ValidationResult.GenericError;
@@ -388,7 +388,7 @@ public static partial class Fields {
                 warningValidator.PushToStack();
                 lua.Push(x);
                 lua.PushString(x.ToStringInvariant()); // raw
-                lua.Call(2, 1);
+                lua.PCallThrowIfError(2, 1);
                 var isValid = lua.ToBoolean(lua.GetTop());
                 lua.Pop(1);
                 return isValid ? ValidationResult.Ok : ValidationResult.GenericWarning;
@@ -472,7 +472,7 @@ public static partial class Fields {
                     var lua = transformer.Lua;
                     transformer.PushToStack();
                     lua.PushString(x);
-                    lua.Call(1, 1);
+                    lua.PCallThrowIfError(1, 1);
                     var res = lua.ToCSharp(lua.GetTop());
                     lua.Pop(1);
                     return res;
@@ -485,7 +485,7 @@ public static partial class Fields {
                     var lua = displayTransformer.Lua;
                     displayTransformer.PushToStack();
                     lua.Push(x);
-                    lua.Call(1, 1);
+                    lua.PCallThrowIfError(1, 1);
                     var res = lua.FastToString(lua.GetTop());
                     lua.Pop(1);
                     

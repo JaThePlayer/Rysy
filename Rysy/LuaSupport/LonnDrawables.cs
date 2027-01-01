@@ -74,7 +74,7 @@ public static partial class LonnDrawables {
         lua.GetGlobal("RYSY_UNPACKSPR"u8);
         lua.PushCopy(top);
         const int resultCount = 15;
-        lua.Call(1, resultCount);
+        lua.PCallThrowIfError(1, resultCount);
 
         var x = lua.ToFloat(top + 1);
         var y = lua.ToFloat(top + 2);

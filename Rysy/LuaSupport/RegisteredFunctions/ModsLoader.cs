@@ -57,7 +57,7 @@ internal static class ModsLoader {
                     lua.GetGlobal("_RYSY_clear_requireFromPlugin_cache");
                     lua.PushString(lib);
                     lua.PushString(modName);
-                    lua.Call(2, 0);
+                    lua.PCallThrowIfError(2, 0);
 
                     EditorState.Current?.Map?.ClearRenderCacheAggressively();
                 }

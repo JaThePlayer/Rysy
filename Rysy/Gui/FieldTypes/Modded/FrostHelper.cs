@@ -43,7 +43,7 @@ internal sealed record FrostHelperTexturePath : ILonnField {
 
                 var args = PushCapturesToLua(p, lua);
                 
-                lua.Call(args, 1);
+                lua.PCallThrowIfError(args, 1);
 
                 var ret = lua.ToString(lua.GetTop());
                 lua.Pop(1);
@@ -63,7 +63,7 @@ internal sealed record FrostHelperTexturePath : ILonnField {
 
                 var args = PushCapturesToLua(p, lua);
                 
-                lua.Call(args, 1);
+                lua.PCallThrowIfError(args, 1);
 
                 var ret = lua.ToBoolean(lua.GetTop());
                 lua.Pop(1);
@@ -86,7 +86,7 @@ internal sealed record FrostHelperTexturePath : ILonnField {
 
                 var args = PushCapturesToLua(p, lua);
                 
-                lua.Call(args, 1);
+                lua.PCallThrowIfError(args, 1);
 
                 var ret = lua.ToString(lua.GetTop());
                 lua.Pop(1);

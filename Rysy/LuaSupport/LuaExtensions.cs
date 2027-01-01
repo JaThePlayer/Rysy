@@ -129,7 +129,7 @@ public static partial class LuaExt {
                 lua.GetTable(seleneLoc);
 
                 lua.PushString(str);
-                lua.Call(1, 1); // call selene.parse(arg)
+                lua.PCallThrowIfError(1, 1); // call selene.parse(arg)
 
                 code = lua.FastToString(-1);
                 lua.Pop(2);
@@ -208,7 +208,7 @@ public static partial class LuaExt {
                 lua.GetTable(seleneLoc);
 
                 lua.PushString(strUtf8);
-                lua.Call(1, 1); // call selene.parse(arg)
+                lua.PCallThrowIfError(1, 1); // call selene.parse(arg)
 
                 // Since we're about to pop the result of selene.parse,
                 // we need to store the string somewhere safe from the lua GC.
@@ -614,26 +614,6 @@ public static partial class LuaExt {
                 default:
                     throw new Exception($"Can't push {obj} [{obj.GetType()}] to Lua");
             }
-        }
-
-        /// <summary>
-        /// Calls the function on top of the stack with the given arguments, returning the value returned by that function. The return value is popped from the stack.
-        /// </summary>
-        public TOut? CallFunction<TArg1, TArg2, TOut>(TArg1 arg1, TArg2 arg2, Func<Lua, int, TOut?> retGetter, int results = 1)
-            where TArg1 : class, ILuaWrapper
-            where TArg2 : class, ILuaWrapper {
-            TOut? ret;
-
-            lua.PushWrapper(arg1);
-            lua.PushWrapper(arg2);
-
-            lua.Call(2, results);
-            ret = retGetter(lua, lua.GetTop());
-            lua.Pop(results);
-
-            ClearLuaResources();
-
-            return ret;
         }
     }
 

@@ -26,7 +26,7 @@ public class LuaRef {
         var type = lua.Type(loc);
         lua.GetGlobal("__rysy_mkr"u8);
         lua.PushCopy(loc);
-        lua.Call(1, 1);
+        lua.PCallThrowIfError(1, 1);
         var id = lua.ToInteger(lua.GetTop());
         lua.Pop(1);
 
@@ -51,7 +51,7 @@ public class LuaRef {
         LuaExt.RegisterLuaCleanupAction(() => {
             lua.GetGlobal("__rysy_gcr"u8);
             lua.PushInteger(id);
-            lua.Call(1, 0);
+            lua.PCallThrowIfError(1, 0);
         });
     }
 }
