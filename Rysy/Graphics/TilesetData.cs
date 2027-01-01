@@ -183,7 +183,16 @@ public sealed class TilesetData : IXmlBackedEntityData, ILuaWrapper {
 
     public char? CopyFrom => Xml?.Attributes?["copy"]?.Value is [var first, ..] ? first : null;
 
-    public XmlNode? Xml { get; set; }
+    public XmlNode? Xml {
+        get;
+        set {
+            field = value;
+            if (_fakeData is {} fake) {
+                fake.Clear();
+                fake.BulkUpdate(this.CreateFakeData().Inner);
+            }
+        }
+    }
 
     string IXmlBackedEntityData.EntityDataName => Filename;
 
@@ -205,7 +214,8 @@ public sealed class TilesetData : IXmlBackedEntityData, ILuaWrapper {
     private char[]? _tileDataSharedBuffer;
     private readonly Dictionary<string, AutotiledSprite[]?> _fastTileDataToTiles = new();
     
-    public EntityData FakeData => field ??= this.CreateFakeData();
+    private EntityData? _fakeData;
+    public EntityData FakeData => _fakeData ??= this.CreateFakeData();
 
     public FieldList GetFields(TileEditorLayer layer) {
         var fields = new FieldList(new {

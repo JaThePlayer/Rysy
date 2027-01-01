@@ -160,4 +160,20 @@ public abstract class RysyPlatform {
     public virtual void FocusCelesteWindow() {
         
     }
+
+    public virtual bool CanOpenFileInExternalProgram => true;
+
+    public virtual void OpenFileInExternalProgram(string filename) {
+        if (!File.Exists(filename)) {
+            return;
+        }
+
+        try {
+            Process.Start(new ProcessStartInfo(filename) {
+                UseShellExecute = true,
+            });
+        } catch (Exception ex) {
+            Logger.Error("RysyPlatform", ex, $"Failed to open '{filename}' in an external program.");
+        }
+    }
 }

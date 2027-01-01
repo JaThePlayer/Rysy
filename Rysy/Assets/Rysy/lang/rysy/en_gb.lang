@@ -407,7 +407,8 @@ rysy.tilesetWindow.removeSourceTexture.name=Remove source texture?
 rysy.tilesetWindow.removeSourceTexture=Do you want to also remove the texture used for this tileset from your mod?
 rysy.tilesetWindow.clone=Clone
 rysy.tilesetWindow.clone.tooltip=Create a clone of this tileset.
-rysy.tilesetWindow.editXml=Edit XML
+rysy.tilesetWindow.editXml=Edit XML Externally
+rysy.tilesetWindow.editXml.tooltip=Opens the .xml file in your default code editor for manual editing.\nChanges will be hot-reloaded in Rysy.
 
 rysy.tilesetWindow.description.displayName=Name of this tileset used in map editors. Leave it blank to let map editors derive the name themselves.
 rysy.tilesetWindow.description.sound=Surface Sound ID used when walking on this tileset.

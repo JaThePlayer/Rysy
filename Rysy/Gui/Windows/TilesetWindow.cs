@@ -9,6 +9,7 @@ using System.Xml;
 using Rysy.Components;
 using Rysy.Layers;
 using Rysy.Signals;
+using Rysy.Platforms;
 
 namespace Rysy.Gui.Windows;
 
@@ -299,33 +300,17 @@ public sealed class TilesetWindow : Window, ISignalListener<HistoryChanged> {
             ImGui.BeginChild("form");
             _form?.RenderBody(() => {
                 if (FormProp is TilesetData { Xml: {} } formProp) {
-                    if (ImGuiManager.TranslatedButton("rysy.tilesetWindow.editXml")) {
-                        var bg = Bg;
-                        
-                        var sw = new StringWriter(CultureInfo.InvariantCulture);
-                        var xmlWriter = XmlWriter.Create(sw, new XmlWriterSettings {
-                            Indent = true, 
-                            ConformanceLevel = ConformanceLevel.Fragment,
-                        });
-                        formProp.Xml.WriteContentTo(xmlWriter);
-                        xmlWriter.Close();
-                        var xml = sw.ToString();
-
-                        var tab = _tab;
-                        var editedTileId = _formPropId;
-                        
-                        RysyState.Scene.AddWindow(new ScriptedWindow("rysy.tilesetWindow.editXml".Translate(), (w) => {
-                            var size = ImGui.GetContentRegionAvail();
-                            size.Y -= ImGui.GetTextLineHeightWithSpacing();
-                            ImGui.InputTextMultiline("##", ref xml, 8192, size);
-                        }, new(700, 700), (w) => {
-                            if (ImGuiManager.TranslatedButton("rysy.save")) {
-                                if (GetAutotiler(map, bg).GetTilesetData(editedTileId) is { Xml: {} } tileset) {
-                                    tileset.Xml.InnerXml = xml;
-                                    w.RemoveSelf();
-                                }
-                            }
-                        }));
+                    if (!RysyPlatform.Current.CanOpenFileInExternalProgram)
+                        return;
+                    var tilesetFile = Bg ? Map.Meta.BackgroundTiles : Map.Meta.ForegroundTiles;
+                    if (tilesetFile is null)
+                        return;
+                    if (Map.Mod.Filesystem is not FolderModFilesystem ffs)
+                        return;
+                    var realPath = ffs.VirtToRealPath(tilesetFile);
+                    if (ImGuiManager.IconButtonTranslated(ImGuiIcons.ArrowUpRightFromSquare, "rysy.tilesetWindow.editXml")) {
+                        RysyPlatform.Current.OpenFileInExternalProgram(realPath);
+                        return;
                     }
                 }
             });

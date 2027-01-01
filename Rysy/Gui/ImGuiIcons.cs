@@ -21,6 +21,7 @@ public enum ImGuiIcons : ushort {
     FolderPlus = 0xf65e,
     FolderOpen = 0xf07c,
     Video = 0xf03d,
+    ArrowUpRightFromSquare = 0xf08e,
 }
 
 #pragma warning restore CA1028
